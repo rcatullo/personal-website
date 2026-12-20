@@ -2,7 +2,7 @@
 import Link from 'next/link'
 import { formatDate } from 'app/utils/utils'
 import { useEffect, useState } from 'react';
-import { getDrafts, getPosts } from 'app/utils/supabase/get-utils';
+import { getPosts } from 'app/utils/supabase/get-utils';
 import { useSession } from "next-auth/react"
 import Pagination from './ui/pagination';
 
@@ -29,7 +29,11 @@ export default function Posts({ params }: { params: any[] }) {
       }
       if (session) {
         try {
-          const drafts = await getDrafts()
+          // Drafts come through the admin-authenticated API route, not
+          // directly from Supabase with the anon key.
+          const res = await fetch('/api/posts?drafts=true');
+          if (!res.ok) throw new Error(`Failed to fetch drafts: ${res.status}`);
+          const { data: drafts } = await res.json();
           setDrafts(drafts);
         } catch (err) {
           console.error(err);

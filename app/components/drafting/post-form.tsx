@@ -1,7 +1,6 @@
 'use client';
 import React, { useCallback, useEffect, useState, FormEvent } from 'react';
 import { MdxEditor } from '../editor/mdx-editor';
-import { getDraft } from 'app/utils/supabase/get-utils';
 import Actions from './actions';
 import { useRouter } from "next/navigation";
 
@@ -27,10 +26,18 @@ export function PostForm({ params }: PostFormProps) {
 
   useEffect(() => {
     if (id) {
-      getDraft(id).then(res => {
-        setTitle(res.title ? res.title : '');
-        setContent(res.content ? res.content : '');
-      })
+      // Drafts are admin-only; fetch through the authenticated API route
+      // instead of querying Supabase directly with the anon key.
+      fetch(`/api/posts?id=${id}`)
+        .then(res => {
+          if (!res.ok) throw new Error(`Failed to fetch draft: ${res.status}`);
+          return res.json();
+        })
+        .then(({ data }) => {
+          setTitle(data.title ? data.title : '');
+          setContent(data.content ? data.content : '');
+        })
+        .catch(err => console.error(err));
     }
   }, [id]);
 
