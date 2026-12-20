@@ -16,12 +16,19 @@ const katexCSS = `
 function Quiver({ src }) {
   return (
     <div className="flex justify-center">
-      <iframe className="relative quiver-embed rounded-lg border-none size-full" src={src}/>
+      <iframe className="relative quiver-embed rounded-lg border-none size-full" src={src} sandbox="allow-scripts allow-same-origin" loading="lazy" title="Quiver diagram"/>
     </div>
   )
 }
 
 function Table({ data }) {
+  // JS expressions in post content are blocked (blockJS), so
+  // <Table data={{...}} /> no longer reaches this component. Pass data as
+  // a JSON string instead: <Table data='{"headers":[...],"rows":[[...]]}' />
+  if (typeof data === 'string') {
+    try { data = JSON.parse(data) } catch { return null }
+  }
+  if (!data || !Array.isArray(data.headers) || !Array.isArray(data.rows)) return null
   let headers = data.headers.map((header, index) => (
     <th key={index}>{header}</th>
   ))
@@ -159,7 +166,10 @@ export async function CustomMDX(post) {
   const macros = await generateMacros();
   const options: KatexOptions = {
     macros: macros,
-    trust: true,
+    // Only \htmlClass is trusted (the \gradient macro in katex-utils needs
+    // it). \href, \url, \htmlStyle, etc. stay blocked so post content
+    // can't inject links or styles through KaTeX.
+    trust: (context) => context.command === '\\htmlClass',
     strict: false,
     throwOnError: false,
     globalGroup: true
@@ -168,6 +178,11 @@ export async function CustomMDX(post) {
       source: post + katexCSS,
       options: {
         parseFrontmatter: false,
+        // Post content comes from the database; never evaluate JS
+        // expressions in it server-side. (Default in next-mdx-remote v6,
+        // set explicitly so it can't regress.)
+        blockJS: true,
+        blockDangerousJS: true,
         mdxOptions: {
           remarkPlugins: [remarkMath],
           rehypePlugins: [[rehypeKatex, options]]

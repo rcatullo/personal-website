@@ -15,6 +15,9 @@ export async function getPosts(): Promise<Post[]> {
   return posts as Post[];
 }
 
+// Server-side only: callers must verify the admin first (see
+// app/api/posts/route.ts). Never import this from a client component —
+// drafts must not be readable with the anon key.
 export async function getDrafts(): Promise<Post[]> {
   const { data: drafts, error } = await supabase
     .from('posts')
@@ -72,22 +75,3 @@ export async function getPostById(id: number): Promise<Post> {
   return post as Post;
 }
 
-export async function getDraft(id: number): Promise<{ title: string; content: string }> {
-    if (!id) {
-      throw new Error('ID is required');
-    }
-
-    const draft = await getPostById(id);
-    
-    if (!draft) {
-      throw new Error(`Draft with ID ${id} not found`);
-    }
-
-    const content = await getContentById(id);
-    
-    if (!content) {
-      throw new Error(`Content for draft ${id} not found`);
-    }
-
-    return { title: draft.title, content };
-}
