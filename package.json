@@ -6,7 +6,9 @@
     "start": "next start",
     "lint": "eslint .",
     "test": "vitest run --coverage && node scripts/check_patch_coverage.mjs",
-    "migrate": "node scripts/run_migrations.mjs"
+    "migrate": "node scripts/run_migrations.mjs",
+    "backup": "node scripts/export_backup.mjs",
+    "restore": "node scripts/restore_backup.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
