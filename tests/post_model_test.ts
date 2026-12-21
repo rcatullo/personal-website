@@ -12,6 +12,7 @@ import {
   removePost,
   updatePost,
 } from 'services/post_service';
+import { getRssFeed, listFeedItems } from 'services/feed_service';
 
 process.env.NEON_DATABASE_URL = 'pglite://memory';
 process.env.ADMIN_EMAIL = 'admin@example.com';
@@ -405,5 +406,23 @@ describe('updatePost optimistic concurrency', () => {
       })
     ).rejects.toMatchObject({ status: 409 });
     expect((await postModel.get(created.id))?.markdown).toBe('newer server');
+  });
+});
+
+
+describe('listFeedItems', () => {
+  it('should include published posts with descriptions and exclude drafts', async () => {
+    const items = await listFeedItems();
+    expect(items.length).toBeGreaterThan(0);
+    expect(items.some((item) => item.title === 'Secret Draft')).toBe(false);
+    expect(items[0].description.length).toBeGreaterThan(0);
+  });
+});
+
+describe('getRssFeed', () => {
+  it('should return rss xml for published posts only', async () => {
+    const xml = await getRssFeed('https://rcatullo.com');
+    expect(xml).toContain('<rss version="2.0"');
+    expect(xml).not.toContain('Secret Draft');
   });
 });

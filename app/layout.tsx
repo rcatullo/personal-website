@@ -15,6 +15,11 @@ export const metadata: Metadata = {
     template: '%s | Ryan Catullo',
   },
   description: 'My personal website.',
+  alternates: {
+    types: {
+      'application/rss+xml': [{ url: '/rss.xml', title: 'Ryan Catullo' }],
+    },
+  },
   openGraph: {
     title: 'Ryan Catullo',
     description: 'My personal website.',
