@@ -8,6 +8,7 @@ export type Post = {
   published_at: string;
   created_at: string;
   updated_at: string;
+  markdown: string;
 };
 
 const TABLE = 'posts';
@@ -23,6 +24,7 @@ export function convertRowToPost(row: db.Row): Post {
     published_at: convertToIso(row.published_at),
     created_at: convertToIso(row.created_at),
     updated_at: convertToIso(row.updated_at),
+    markdown: String(row.markdown ?? ''),
   };
 }
 

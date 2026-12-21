@@ -56,7 +56,6 @@ export async function readJsonBody(req: NextRequest): Promise<unknown> {
 import type { NextRequest } from 'next/server';
 import * as postModel from 'models/post_model';
 import type { Post } from 'models/post_model';
-import * as contentModel from 'models/content_model';
 import { getAuthToken } from 'external/external_next_auth_token';
 import { getAdminEmail, getNextAuthSecret } from 'external/external_config';
 import { slugify } from 'app/utils/slugify_util';
@@ -201,8 +200,8 @@ export async function createPost(
     published_at: now,
     created_at: now,
     updated_at: now,
+    markdown: content,
   });
-  await contentModel.add({ id: post.id, markdown: content });
   revalidatePaths(['/', '/stacks', `/stacks/${post.slug}`, '/sitemap.xml']);
 
   return convertPostToSummary(post);
@@ -233,11 +232,11 @@ export async function updatePost(
       published && !existing.published ? now : existing.published_at,
     created_at: existing.created_at,
     updated_at: now,
+    markdown: content,
   });
   if (!post) {
     throw new NotFoundError('Post not found');
   }
-  await contentModel.update({ id: post.id, markdown: content });
   revalidatePaths(['/', '/stacks', `/stacks/${existing.slug}`, `/stacks/${post.slug}`, '/sitemap.xml']);
 
   return convertPostToSummary(post);
@@ -299,12 +298,7 @@ export async function readPost(
     throw new NotFoundError('Post not found');
   }
 
-  const content = await contentModel.get(id);
-  if (!content) {
-    throw new NotFoundError('Post not found');
-  }
-
-  return { ...convertPostToSummary(post), content: content.markdown };
+  return { ...convertPostToSummary(post), content: post.markdown };
 }
 
 export async function readPublishedPostBySlug(
@@ -315,10 +309,5 @@ export async function readPublishedPostBySlug(
     throw new NotFoundError('Post not found');
   }
 
-  const content = await contentModel.get(post.id);
-  if (!content) {
-    throw new NotFoundError('Post not found');
-  }
-
-  return { ...convertPostToSummary(post), content: content.markdown };
+  return { ...convertPostToSummary(post), content: post.markdown };
 }
