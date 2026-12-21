@@ -36,7 +36,7 @@ export function getInlineScriptHashes(html: string): string[] {
 
 export function buildHashContentSecurityPolicy(html: string): string {
   const hashes = getInlineScriptHashes(html)
-  return buildContentSecurityPolicy(`'self' ${hashes.join(' ')} 'strict-dynamic'`)
+  return buildContentSecurityPolicy(`'self' ${hashes.join(' ')}`)
 }
 
 export function checkIsPublicCacheablePath(pathname: string): boolean {
