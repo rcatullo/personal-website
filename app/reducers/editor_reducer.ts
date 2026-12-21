@@ -1,4 +1,14 @@
-import type { EditorAction, EditorState } from './editor_state_actions';
+import {
+  LOAD_DRAFT,
+  SET_ACTIVE_TAB,
+  SET_CONFLICT,
+  SET_CONTENT,
+  SET_ID,
+  SET_SAVE_STATUS,
+  SET_TITLE,
+  SET_VERSION,
+} from 'app/actions/editor_actions';
+import type { EditorAction, EditorState } from 'app/actions/editor_actions';
 
 export const createInitialEditorState = (id?: number): EditorState => ({
   title: '',
@@ -15,21 +25,21 @@ export function reduceEditorState(
   action: EditorAction
 ): EditorState {
   switch (action.type) {
-    case 'setTitle':
+    case SET_TITLE:
       return { ...state, title: action.payload.title };
-    case 'setContent':
+    case SET_CONTENT:
       return { ...state, content: action.payload.content };
-    case 'setId':
+    case SET_ID:
       return { ...state, id: action.payload.id };
-    case 'setActiveTab':
+    case SET_ACTIVE_TAB:
       return { ...state, activeTab: action.payload.activeTab };
-    case 'setSaveStatus':
+    case SET_SAVE_STATUS:
       return { ...state, saveStatus: action.payload.saveStatus };
-    case 'setVersion':
+    case SET_VERSION:
       return { ...state, version: action.payload.version };
-    case 'setConflict':
+    case SET_CONFLICT:
       return { ...state, conflict: action.payload.conflict };
-    case 'loadDraft':
+    case LOAD_DRAFT:
       return {
         ...state,
         title: action.payload.title,
@@ -38,3 +48,5 @@ export function reduceEditorState(
       };
   }
 }
+
+export default reduceEditorState;

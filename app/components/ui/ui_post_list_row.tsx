@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { formatDate } from 'app/utils/date_util';
+import { formatDate } from 'app/utils/format_date';
 
 interface PostListRowProps {
   href: string;

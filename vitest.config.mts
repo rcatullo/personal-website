@@ -8,7 +8,6 @@ export default defineConfig({
       external: path.resolve(__dirname, 'external'),
       models: path.resolve(__dirname, 'models'),
       services: path.resolve(__dirname, 'services'),
-      state: path.resolve(__dirname, 'state'),
       theme: path.resolve(__dirname, 'theme'),
     },
   },
@@ -38,7 +37,8 @@ export default defineConfig({
       include: [
         'services/**/*.ts',
         'models/**/*.ts',
-        'state/**/*.ts',
+        'app/actions/**/*.ts',
+        'app/reducers/**/*.ts',
         'app/utils/**/*.ts',
         'lint/**/*.mjs',
         'external/external_logger.ts',

@@ -61,6 +61,15 @@ export function checkTableIndexes(sqlTexts) {
   return violations;
 }
 
+export function checkMigrationFileNames(files) {
+  return files
+    .filter((file) => !/^\d+\.sql$/.test(file))
+    .map(
+      (file) =>
+        `migration ${file} must be named by unix timestamp only: {timestamp}.sql`
+    );
+}
+
 export async function readMigrationSqlTexts(directory) {
   const files = (await readdir(directory))
     .filter((file) => file.endsWith('.sql'))
@@ -73,7 +82,13 @@ export async function readMigrationSqlTexts(directory) {
 }
 
 export async function checkMigrationDirectory(directory) {
-  return checkTableIndexes(await readMigrationSqlTexts(directory));
+  const files = (await readdir(directory))
+    .filter((file) => file.endsWith('.sql'))
+    .sort();
+  return [
+    ...checkMigrationFileNames(files),
+    ...checkTableIndexes(await readMigrationSqlTexts(directory)),
+  ];
 }
 
 export async function checkMain() {

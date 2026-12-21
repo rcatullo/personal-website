@@ -1,4 +1,4 @@
-import * as db from './db_helpers';
+import * as db from './db';
 
 export type Post = {
   id: number;

@@ -1,3 +1,5 @@
+export const SET_PREVIEW = 'SET_PREVIEW';
+
 import type { ReactNode } from 'react';
 
 export interface MarkdownPreviewState {
@@ -7,13 +9,17 @@ export interface MarkdownPreviewState {
 }
 
 export type MarkdownPreviewAction = {
-  type: 'setPreview';
+  type: typeof SET_PREVIEW;
   payload: MarkdownPreviewState;
 };
 
 export const setPreview = (
   payload: MarkdownPreviewState
 ): MarkdownPreviewAction => ({
-  type: 'setPreview',
+  type: SET_PREVIEW,
   payload,
 });
+
+export default {
+  setPreview,
+};

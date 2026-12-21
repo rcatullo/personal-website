@@ -5,7 +5,7 @@ import { highlightCode } from 'external/external_highlight'
 import { katexCSS, getKatexOptions } from 'external/external_katex'
 import { compileMdx } from 'external/external_mdx'
 import CopyButton from './ui/ui_copy_button'
-import { slugify } from 'app/utils/slugify_util'
+import { slugify } from 'app/utils/slugify'
 
 export function Quiver({ src }) {
   return (

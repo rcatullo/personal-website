@@ -1,7 +1,7 @@
 import path from 'node:path';
 
 export const verbs = [
-  'add', 'autosave', 'build', 'check', 'compile', 'compute', 'convert', 'create',
+  'add', 'autosave', 'build', 'check', 'compile', 'compute', 'convert', 'copy', 'create',
   'delete', 'draft', 'extract', 'fetch', 'find', 'format', 'generate', 'get',
   'handle', 'highlight', 'is', 'lint', 'list', 'load', 'notify', 'paginate',
   'parse', 'prune', 'publish', 'read', 'reduce', 'remove', 'render',
@@ -132,6 +132,52 @@ export const noUnexportedFunctionsRule = {
               }
             }
           }
+        }
+      },
+    };
+  },
+};
+
+export const bannedNameWords = [
+  'resolve', 'process', 'handle', 'helper', 'util', 'data', 'info', 'item',
+  'obj', 'record', 'entity', 'candidate', 'target', 'source', 'result',
+  'temp', 'remaining',
+];
+
+export function checkBannedNameWord(name) {
+  const words = name
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .toLowerCase()
+    .split(' ');
+  return bannedNameWords.find((word) => words.includes(word));
+}
+
+export const noBannedNameWordsRule = {
+  create(context) {
+    function checkName(node, name) {
+      if (!name || /^[A-Z]/.test(name)) {
+        return;
+      }
+      const word = checkBannedNameWord(name);
+      if (word) {
+        context.report({
+          node,
+          message: `Function ${name} must not contain the banned word ${word}. Name exactly what it does.`,
+        });
+      }
+    }
+    return {
+      FunctionDeclaration(node) {
+        checkName(node, node.id?.name);
+      },
+      VariableDeclarator(node) {
+        if (
+          node.id.type === 'Identifier' &&
+          node.init &&
+          (node.init.type === 'ArrowFunctionExpression' ||
+            node.init.type === 'FunctionExpression')
+        ) {
+          checkName(node, node.id.name);
         }
       },
     };

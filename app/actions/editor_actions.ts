@@ -1,4 +1,11 @@
-
+export const SET_TITLE = 'SET_TITLE';
+export const SET_CONTENT = 'SET_CONTENT';
+export const SET_ID = 'SET_ID';
+export const SET_ACTIVE_TAB = 'SET_ACTIVE_TAB';
+export const SET_SAVE_STATUS = 'SET_SAVE_STATUS';
+export const SET_VERSION = 'SET_VERSION';
+export const SET_CONFLICT = 'SET_CONFLICT';
+export const LOAD_DRAFT = 'LOAD_DRAFT';
 
 export type EditorTab = 'edit' | 'preview';
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'error' | 'conflict';
@@ -14,50 +21,50 @@ export interface EditorState {
 }
 
 export type EditorAction =
-  | { type: 'setTitle'; payload: { title: string } }
-  | { type: 'setContent'; payload: { content: string } }
-  | { type: 'setId'; payload: { id: number | undefined } }
-  | { type: 'setActiveTab'; payload: { activeTab: EditorTab } }
-  | { type: 'setSaveStatus'; payload: { saveStatus: SaveStatus } }
-  | { type: 'setVersion'; payload: { version: number | undefined } }
-  | { type: 'setConflict'; payload: { conflict: boolean } }
+  | { type: typeof SET_TITLE; payload: { title: string } }
+  | { type: typeof SET_CONTENT; payload: { content: string } }
+  | { type: typeof SET_ID; payload: { id: number | undefined } }
+  | { type: typeof SET_ACTIVE_TAB; payload: { activeTab: EditorTab } }
+  | { type: typeof SET_SAVE_STATUS; payload: { saveStatus: SaveStatus } }
+  | { type: typeof SET_VERSION; payload: { version: number | undefined } }
+  | { type: typeof SET_CONFLICT; payload: { conflict: boolean } }
   | {
-      type: 'loadDraft';
+      type: typeof LOAD_DRAFT;
       payload: { title: string; content: string; version?: number };
     };
 
 export const setTitle = (title: string): EditorAction => ({
-  type: 'setTitle',
+  type: SET_TITLE,
   payload: { title },
 });
 
 export const setContent = (content: string): EditorAction => ({
-  type: 'setContent',
+  type: SET_CONTENT,
   payload: { content },
 });
 
 export const setId = (id: number | undefined): EditorAction => ({
-  type: 'setId',
+  type: SET_ID,
   payload: { id },
 });
 
 export const setActiveTab = (activeTab: EditorTab): EditorAction => ({
-  type: 'setActiveTab',
+  type: SET_ACTIVE_TAB,
   payload: { activeTab },
 });
 
 export const setSaveStatus = (saveStatus: SaveStatus): EditorAction => ({
-  type: 'setSaveStatus',
+  type: SET_SAVE_STATUS,
   payload: { saveStatus },
 });
 
 export const setVersion = (version: number | undefined): EditorAction => ({
-  type: 'setVersion',
+  type: SET_VERSION,
   payload: { version },
 });
 
 export const setConflict = (conflict: boolean): EditorAction => ({
-  type: 'setConflict',
+  type: SET_CONFLICT,
   payload: { conflict },
 });
 
@@ -66,6 +73,17 @@ export const loadDraft = (
   content: string,
   version?: number
 ): EditorAction => ({
-  type: 'loadDraft',
+  type: LOAD_DRAFT,
   payload: { title, content, version },
 });
+
+export default {
+  setTitle,
+  setContent,
+  setId,
+  setActiveTab,
+  setSaveStatus,
+  setVersion,
+  setConflict,
+  loadDraft,
+};

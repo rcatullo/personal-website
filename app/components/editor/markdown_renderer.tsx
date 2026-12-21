@@ -3,11 +3,11 @@
 import React, { useEffect, useReducer } from 'react';
 import * as previewService from 'services/preview_service';
 import { renderPreviewAction } from './preview_action';
-import { setPreview } from 'state/preview_state_actions';
+import { setPreview } from 'app/actions/preview_actions';
 import {
-  initialMarkdownPreviewState,
+  initialState,
   reducePreviewState,
-} from 'state/preview_state_reducer';
+} from 'app/reducers/preview_reducer';
 
 interface MarkdownRendererProps {
   content: string;
@@ -16,7 +16,7 @@ interface MarkdownRendererProps {
 export function MarkdownRenderer({ content }: MarkdownRendererProps) {
   const [state, dispatch] = useReducer(
     reducePreviewState,
-    initialMarkdownPreviewState
+    initialState
   );
 
   useEffect(() => {

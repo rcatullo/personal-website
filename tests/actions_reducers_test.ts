@@ -8,18 +8,18 @@ import {
   setSaveStatus,
   setTitle,
   setVersion,
-} from 'state/editor_state_actions';
+} from 'app/actions/editor_actions';
 import {
   createInitialEditorState,
   reduceEditorState,
-} from 'state/editor_state_reducer';
-import { setList, setPage } from 'state/posts_list_state_actions';
-import { reducePostsListState } from 'state/posts_list_state_reducer';
-import { setPreview } from 'state/preview_state_actions';
+} from 'app/reducers/editor_reducer';
+import { setList, setPage } from 'app/actions/posts_list_actions';
+import { reducePostsListState } from 'app/reducers/posts_list_reducer';
+import { setPreview } from 'app/actions/preview_actions';
 import {
-  initialMarkdownPreviewState,
+  initialState,
   reducePreviewState,
-} from 'state/preview_state_reducer';
+} from 'app/reducers/preview_reducer';
 
 describe('reduceEditorState', () => {
   it('should assign the title from setTitle', () => {
@@ -116,7 +116,7 @@ describe('reducePostsListState', () => {
 describe('reducePreviewState', () => {
   it('should assign the preview payload', () => {
     const state = reducePreviewState(
-      initialMarkdownPreviewState,
+      initialState,
       setPreview({ renderedContent: 'x', isLoading: false, error: null })
     );
     expect(state).toEqual({

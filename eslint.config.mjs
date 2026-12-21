@@ -1,5 +1,6 @@
 import typescriptParser from '@typescript-eslint/parser';
 import {
+  noBannedNameWordsRule,
   noCommentsRule,
   noUnexportedFunctionsRule,
   snakeCaseFileNameRule,
@@ -27,6 +28,7 @@ const thirdPartyPackages = [
 const localPlugin = {
   rules: {
     'no-comments': noCommentsRule,
+    'no-banned-name-words': noBannedNameWordsRule,
     'snake-case-file-name': snakeCaseFileNameRule,
     'verb-first-function': verbFirstFunctionRule,
     'no-unexported-functions': noUnexportedFunctionsRule,
@@ -49,13 +51,14 @@ export default [
     plugins: { local: localPlugin },
     rules: {
       'local/no-comments': 'error',
+      'local/no-banned-name-words': 'error',
       'local/snake-case-file-name': 'error',
       'local/verb-first-function': 'error',
       'local/no-unexported-functions': 'error',
     },
   },
   {
-    files: ['app/**/*.{ts,tsx}', 'models/**/*.ts', 'services/**/*.ts', 'state/**/*.ts', 'theme/**/*.{ts,cjs}', 'middleware.ts'],
+    files: ['app/**/*.{ts,tsx}', 'models/**/*.ts', 'services/**/*.ts', 'theme/**/*.{ts,cjs}', 'middleware.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -71,7 +74,7 @@ export default [
     },
   },
   {
-    files: ['app/components/**/*.{ts,tsx}', 'state/**/*.ts'],
+    files: ['app/components/**/*.{ts,tsx}', 'app/actions/**/*.ts', 'app/reducers/**/*.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -83,7 +86,7 @@ export default [
             },
             {
               group: ['models/*', '**/models/*'],
-              message: 'Components and state must not import models. Go through services.',
+              message: 'Components, actions, and reducers must not import models. Go through services.',
             },
           ],
         },
@@ -138,8 +141,48 @@ export default [
         {
           patterns: [
             {
-              group: ['app/*', '**/app/*', 'services/*', '**/services/*', 'models/*', '**/models/*', 'state/*', '**/state/*'],
-              message: 'External wrappers must not import app, services, models, or state.',
+              group: ['app/*', '**/app/*', 'services/*', '**/services/*', 'models/*', '**/models/*'],
+              message: 'External wrappers must not import app, services, or models.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['app/actions/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: thirdPartyPackages,
+              message: 'Third-party packages are imported only in external/.',
+            },
+            {
+              group: ['models/*', '**/models/*', 'app/components/*', '**/components/*', 'app/reducers/*', '**/reducers/*'],
+              message: 'Actions must not import models, components, or reducers. Actions may call client services.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['app/reducers/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: thirdPartyPackages,
+              message: 'Third-party packages are imported only in external/.',
+            },
+            {
+              group: ['services/*', '**/services/*', 'models/*', '**/models/*', 'app/components/*', '**/components/*', 'external/*', '**/external/*'],
+              message: 'Reducers are dumb: they import only action constants and types from app/actions/.',
             },
           ],
         },

@@ -2,7 +2,7 @@ import nock from 'nock';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   checkIsEmpty,
-  handleDraftButton,
+  saveOrUnpublishDraft,
   loadDraft,
   publishPost,
   removePost,
@@ -219,13 +219,13 @@ describe('removePost', () => {
   });
 });
 
-describe('handleDraftButton', () => {
+describe('saveOrUnpublishDraft', () => {
   it('should save when the post is already a draft', async () => {
     nock(origin)
       .post('/api/posts')
       .reply(201, { success: true, data: { id: 9 } });
     expect(
-      await handleDraftButton({ title: 'T', content: 'C', draft: true })
+      await saveOrUnpublishDraft({ title: 'T', content: 'C', draft: true })
     ).toEqual({ kind: 'saved', id: 9, version: 1 });
   });
 
@@ -238,20 +238,20 @@ describe('handleDraftButton', () => {
       .put('/api/posts')
       .reply(200, { success: true, data: { id: 7 } });
     expect(
-      await handleDraftButton({ title: 'T', content: 'C', id: 7, draft: false })
+      await saveOrUnpublishDraft({ title: 'T', content: 'C', id: 7, draft: false })
     ).toEqual({ kind: 'unpublished', id: 7 });
   });
 
   it('should fail when the draft was deleted', async () => {
     nock(origin).put('/api/posts').reply(404, {});
     expect(
-      await handleDraftButton({ title: 'T', content: 'C', id: 7, draft: true })
+      await saveOrUnpublishDraft({ title: 'T', content: 'C', id: 7, draft: true })
     ).toEqual({ kind: 'failed' });
   });
 
   it('should fail when a draft is empty', async () => {
     expect(
-      await handleDraftButton({ title: '', content: '', draft: true })
+      await saveOrUnpublishDraft({ title: '', content: '', draft: true })
     ).toEqual({ kind: 'failed' });
   });
 });
@@ -312,7 +312,7 @@ import {
   buildBackupKey,
   checkBackupIsNewer,
   checkIsConflict,
-  getDraftSource,
+  getDraftOrigin,
   saveLocalVersion,
   PostRequestError,
   readLocalBackup,
@@ -348,7 +348,7 @@ describe('writeLocalBackup', () => {
   });
 });
 
-describe('getDraftSource', () => {
+describe('getDraftOrigin', () => {
   it('should prefer a newer differing local backup', () => {
     const backup = {
       title: 'Local',
@@ -356,7 +356,7 @@ describe('getDraftSource', () => {
       saved_at: '2026-12-20T01:00:00.000Z',
     };
     expect(
-      getDraftSource(
+      getDraftOrigin(
         { title: 'Server', content: 'Theirs', updated_at: '2026-12-20T00:00:00.000Z' },
         backup
       )
@@ -372,20 +372,20 @@ describe('getDraftSource', () => {
       updated_at: '2026-12-20T02:00:00.000Z',
     };
     expect(
-      getDraftSource(server, {
+      getDraftOrigin(server, {
         title: 'Local',
         content: 'Mine',
         saved_at: '2026-12-20T01:00:00.000Z',
       })
     ).toBe('server');
     expect(
-      getDraftSource(server, {
+      getDraftOrigin(server, {
         title: 'Server',
         content: 'Theirs',
         saved_at: '2026-12-20T03:00:00.000Z',
       })
     ).toBe('server');
-    expect(getDraftSource(server, null)).toBe('server');
+    expect(getDraftOrigin(server, null)).toBe('server');
   });
 });
 

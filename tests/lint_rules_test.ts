@@ -1,7 +1,9 @@
 import { Linter } from 'eslint';
 import { describe, expect, it } from 'vitest';
 import {
+  checkBannedNameWord,
   checkStartsWithVerb,
+  noBannedNameWordsRule,
   noCommentsRule,
   noUnexportedFunctionsRule,
   snakeCaseFileNameRule,
@@ -24,6 +26,7 @@ export function lintCode(code: string, filename: string) {
         local: {
           rules: {
             'no-comments': noCommentsRule,
+            'no-banned-name-words': noBannedNameWordsRule,
             'snake-case-file-name': snakeCaseFileNameRule,
             'verb-first-function': verbFirstFunctionRule,
             'no-unexported-functions': noUnexportedFunctionsRule,
@@ -32,6 +35,7 @@ export function lintCode(code: string, filename: string) {
       },
       rules: {
         'local/no-comments': 'error',
+        'local/no-banned-name-words': 'error',
         'local/snake-case-file-name': 'error',
         'local/verb-first-function': 'error',
         'local/no-unexported-functions': 'error',
@@ -51,6 +55,30 @@ describe('checkStartsWithVerb', () => {
   it('should reject noun-first names', () => {
     expect(checkStartsWithVerb('postList')).toBe(false);
     expect(checkStartsWithVerb('getter')).toBe(false);
+  });
+});
+
+describe('checkBannedNameWord', () => {
+  it('should find banned words in function names', () => {
+    expect(checkBannedNameWord('handleDraftButton')).toBe('handle');
+    expect(checkBannedNameWord('getDraftSource')).toBe('source');
+  });
+
+  it('should accept exact verb-first names', () => {
+    expect(checkBannedNameWord('saveOrUnpublishDraft')).toBeUndefined();
+    expect(checkBannedNameWord('getDraftOrigin')).toBeUndefined();
+  });
+
+  it('should report banned words through the lint rule', () => {
+    const messages = lintCode(
+      'export function processPost() { return 1; }\n',
+      'post_service.ts'
+    );
+    expect(
+      messages.filter(
+        (message) => message.ruleId === 'local/no-banned-name-words'
+      )
+    ).toHaveLength(1);
   });
 });
 

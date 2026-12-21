@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  buildFeedItemXml,
+  buildFeedEntryXml,
   buildRssFeed,
   buildSitemapEntries,
   formatXml,
@@ -34,9 +34,9 @@ describe('formatXml', () => {
   });
 });
 
-describe('buildFeedItemXml', () => {
+describe('buildFeedEntryXml', () => {
   it('should include escaped title link date and description', () => {
-    const xml = buildFeedItemXml(item, baseUrl);
+    const xml = buildFeedEntryXml(item, baseUrl);
     expect(xml).toContain('<title>A &amp; B &lt;C&gt;</title>');
     expect(xml).toContain('<link>https://rcatullo.com/stacks/a-b</link>');
     expect(xml).toContain('<pubDate>Sun, 20 Dec 2026 12:00:00 GMT</pubDate>');

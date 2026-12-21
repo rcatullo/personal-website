@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildExpectedIndexName,
   checkMigrationDirectory,
+  checkMigrationFileNames,
   checkTableIndexes,
   buildSchemaState,
   parseIndexColumns,
@@ -104,5 +105,18 @@ describe('checkMigrationDirectory', () => {
       path.join(process.cwd(), 'db/migrations')
     );
     expect(violations).toEqual([]);
+  });
+});
+
+describe('checkMigrationFileNames', () => {
+  it('should accept unix timestamp only filenames', () => {
+    expect(checkMigrationFileNames(['1797826218.sql', '1797828209.sql'])).toEqual([]);
+  });
+
+  it('should reject numbered or descriptive filenames', () => {
+    expect(checkMigrationFileNames(['0001_initial.sql'])).toEqual([
+      'migration 0001_initial.sql must be named by unix timestamp only: {timestamp}.sql',
+    ]);
+    expect(checkMigrationFileNames(['1797826218_initial.sql'])).toHaveLength(1);
   });
 });

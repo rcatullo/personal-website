@@ -13,7 +13,7 @@ import {
   type EditorAction,
   type EditorState,
   type EditorTab,
-} from 'state/editor_state_actions';
+} from 'app/actions/editor_actions';
 
 interface MdxEditorProps {
   state: EditorState;

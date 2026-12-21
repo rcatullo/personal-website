@@ -10,8 +10,8 @@ import {
   setId,
   setTitle,
   setVersion,
-} from 'state/editor_state_actions';
-import { reduceEditorState, createInitialEditorState } from 'state/editor_state_reducer';
+} from 'app/actions/editor_actions';
+import { reduceEditorState, createInitialEditorState } from 'app/reducers/editor_reducer';
 
 interface PostFormProps {
   params?: { id: number };
@@ -55,7 +55,7 @@ export function PostForm({ params }: PostFormProps) {
       editorService.loadDraft(state.id).then((draft) => {
         if (draft.kind === 'loaded') {
           const backup = editorService.readLocalBackup(state.id);
-          if (editorService.getDraftSource(draft, backup) === 'local' && backup) {
+          if (editorService.getDraftOrigin(draft, backup) === 'local' && backup) {
             dispatch(loadDraft(backup.title, backup.content, draft.version));
           } else {
             dispatch(loadDraft(draft.title, draft.content, draft.version));
@@ -82,12 +82,12 @@ export function PostForm({ params }: PostFormProps) {
     }
   }, []);
 
-  const handlePublish = (e: FormEvent) => {
+  const publishCurrentDraft = (e: FormEvent) => {
     e.preventDefault();
   };
 
   return (
-    <form onSubmit={handlePublish}>
+    <form onSubmit={publishCurrentDraft}>
       <h1 className="title font-semibold text-2xl tracking-tighter">
         <input
           id="title"

@@ -26,7 +26,7 @@ Lint enforces the codebase patterns (no comments, snake_case domain-prefix filen
 - `app/` — routes, components, generic utils
 - `models/` — strict-verb data models over generic db helpers
 - `services/` — all business logic
-- `state/` — dumb actions and reducers
+- `app/actions/` — dumb action creators; `app/reducers/` — dumb reducers
 - `external/` — third-party dependency wrappers
 - `theme/` — color tokens
 - `db/migrations/` — numbered SQL migrations
