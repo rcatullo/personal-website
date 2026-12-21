@@ -7,9 +7,8 @@ import {
 } from './lint/lint_rules.mjs';
 
 const thirdPartyPackages = [
-  '@mdx-js/*',
+  '@electric-sql/*',
   '@neondatabase/*',
-  '@tanstack/*',
   '@vercel/*',
   'geist',
   'geist/*',
@@ -23,9 +22,6 @@ const thirdPartyPackages = [
   'remark-math',
   'sugar-high',
   'tailwindcss-border-gradients',
-  'utf-8-validate',
-  'vfile',
-  'vfile-message',
 ];
 
 const localPlugin = {
@@ -128,6 +124,38 @@ export default [
             {
               group: ['services/*', '**/services/*', 'app/components/*', '**/components/*'],
               message: 'Models must not import services or components.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['external/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['app/*', '**/app/*', 'services/*', '**/services/*', 'models/*', '**/models/*', 'state/*', '**/state/*'],
+              message: 'External wrappers must not import app, services, models, or state.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['app/utils/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['*'],
+              message: 'Utils are generic and import nothing.',
             },
           ],
         },
