@@ -1,45 +1,51 @@
 'use client';
-import React, { useCallback, useEffect, useState, FormEvent } from 'react';
+import React, { useCallback, useEffect, useReducer, FormEvent } from 'react';
 import { MdxEditor } from '../editor/mdx-editor';
 import Actions from './actions';
-import { useRouter } from "next/navigation";
-
+import { useRouter } from 'next/navigation';
+import * as editorService from 'services/editor-service';
+import { loadDraft, setContent, setId, setTitle } from 'state/editor/actions';
+import { editorReducer, initialEditorState } from 'state/editor/reducer';
 
 interface PostFormProps {
   params?: { id: number };
 }
 
+// Render + dispatch only: state lives in the dumb editor reducer,
+// all logic (loading, autosave, save/publish/delete) in
+// services/editor-service.ts.
 export function PostForm({ params }: PostFormProps) {
-  const [title, setTitle] = useState('');
-  const [content, setContent] = useState('');
-  const [id, setId] = useState<number | undefined>(params?.id);
+  const [state, dispatch] = useReducer(
+    editorReducer,
+    initialEditorState(params?.id)
+  );
   const router = useRouter();
-  
+
   const handleContentChange = useCallback((newContent: string) => {
-    setContent(newContent);
-  }, []);
-  
-  const handleTitleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const newTitle = e.target.value;
-    setTitle(newTitle);
+    dispatch(setContent(newContent));
   }, []);
 
+  const handleTitleChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      dispatch(setTitle(e.target.value));
+    },
+    []
+  );
+
   useEffect(() => {
-    if (id) {
-      // Drafts are admin-only; fetch through the authenticated API route
-      // instead of querying the database directly.
-      fetch(`/api/posts?id=${id}`)
-        .then(res => {
-          if (!res.ok) throw new Error(`Failed to fetch draft: ${res.status}`);
-          return res.json();
-        })
-        .then(({ data }) => {
-          setTitle(data.title ? data.title : '');
-          setContent(data.content ? data.content : '');
-        })
-        .catch(err => console.error(err));
+    if (state.id) {
+      // Drafts are admin-only; the service fetches through the
+      // authenticated API route instead of querying the database.
+      editorService.loadDraft(state.id).then((draft) => {
+        if (draft) {
+          dispatch(loadDraft(draft.title, draft.content));
+        }
+      });
     }
-  }, [id]);
+    // Load once for the id the form opened with; later id changes
+    // come from autosave creating the post, which must not reload.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handlePublish = (e: FormEvent) => {
     e.preventDefault();
@@ -47,33 +53,44 @@ export function PostForm({ params }: PostFormProps) {
 
   return (
     <form onSubmit={handlePublish}>
-        <h1 className="title font-semibold text-2xl tracking-tighter">
+      <h1 className="title font-semibold text-2xl tracking-tighter">
         <input
           id="title"
           className="focus:outline-none placeholder-ink dark:placeholder-ink-inverse bg-transparent"
-          value={title}
+          value={state.title}
           onChange={handleTitleChange}
           placeholder="[Title]"
         />
-        </h1>
-        <div className="flex justify-between items-center mt-2 mb-8 text-sm">
+      </h1>
+      <div className="flex justify-between items-center mt-2 mb-8 text-sm">
         <p className="text-sm text-muted dark:text-muted-on-dark">
-            {new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+          {new Date().toLocaleDateString('en-US', {
+            month: 'long',
+            day: 'numeric',
+            year: 'numeric',
+          })}
         </p>
-        </div>
-        <MdxEditor 
-          value={content} 
-          onChange={handleContentChange}
-          title={title}
-          postId={id}
-          onSaveSuccess={(newId) => {
-            if (!id && newId) {
-              setId(newId);
-              router.push(`/stacks/new-post/${newId}`);
-            }
-          }}
-        />
-        <Actions params={{ id, title, content, draft: true }} setId={setId} />
+      </div>
+      <MdxEditor
+        state={state}
+        dispatch={dispatch}
+        onContentChange={handleContentChange}
+        onSaveSuccess={(newId, isNew) => {
+          dispatch(setId(newId));
+          if (isNew) {
+            router.push(`/stacks/new-post/${newId}`);
+          }
+        }}
+      />
+      <Actions
+        params={{
+          id: state.id,
+          title: state.title,
+          content: state.content,
+          draft: true,
+        }}
+        setId={(newId) => dispatch(setId(newId))}
+      />
     </form>
   );
 }
