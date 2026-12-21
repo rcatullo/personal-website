@@ -1,6 +1,20 @@
 export const metadata = {
   title: 'Projects',
   description: 'A list of my projects and papers.',
+  alternates: { canonical: '/projects' },
+  openGraph: {
+    title: 'Projects',
+    description: 'A list of my projects and papers.',
+    url: '/projects',
+    siteName: 'Ryan Catullo',
+    locale: 'en_US',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary',
+    title: 'Projects',
+    description: 'A list of my projects and papers.',
+  },
 }
 
 const projItems = {

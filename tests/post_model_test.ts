@@ -218,6 +218,12 @@ describe('readPublishedPostBySlug', () => {
       'Post not found'
     );
   });
+
+  it('should throw NotFound for a draft slug', async () => {
+    await expect(readPublishedPostBySlug('hidden-draft')).rejects.toThrow(
+      'Post not found'
+    );
+  });
 });
 
 describe('removePost', () => {
