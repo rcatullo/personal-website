@@ -9,9 +9,7 @@
     "migrate": "node scripts/run_migrations.mjs"
   },
   "dependencies": {
-    "@mdx-js/mdx": "^3.1.1",
     "@neondatabase/serverless": "^1.2.2",
-    "@tanstack/react-query": "^5.108.9",
     "@types/katex": "^0.16.8",
     "@types/node": "^22.0.0",
     "@types/react": "18.2.55",
@@ -32,9 +30,6 @@
     "sugar-high": "^0.6.1",
     "tailwindcss-border-gradients": "^2.0.3",
     "typescript": "5.3.3",
-    "utf-8-validate": "^6.1.0",
-    "vfile": "^5.3.7",
-    "vfile-message": "^3.1.4",
     "@electric-sql/pglite": "^0.6.3"
   },
   "devDependencies": {
