@@ -1,9 +1,9 @@
 'use client';
 import Link from 'next/link'
-import { formatDate } from 'app/utils/date_util'
 import { useEffect, useReducer } from 'react';
 import { useSession } from "external/external_next_auth_client"
 import Pagination from './ui/ui_pagination';
+import { PostListRow } from './ui/ui_post_list_row';
 import * as postsListService from 'services/posts_list_service';
 import type { PostListItem } from 'services/posts_list_service';
 import { setList, setPage } from 'state/posts_list_state_actions';
@@ -34,39 +34,13 @@ export default function Posts({ params }: { params: PostListItem[] }) {
             <h2 className="text-lg font-semibold text-strong dark:text-strong-on-dark">Drafts</h2>
           </div>
           {drafts.map((draft) => (
-            <Link
-              key={draft.slug}
-              className="flex flex-col space-y-1 mb-4"
-              href={`/stacks/new-post/${draft.id}`}
-            >
-              <div className="w-full flex flex-col md:flex-row space-x-0 md:space-x-2">
-                <p className="text-muted dark:text-muted-on-dark w-[100px] tabular-nums">
-                  {formatDate(draft.updated_at, false)}
-                </p>
-                <p className="text-strong dark:text-strong-on-dark tracking-tight">
-                  {draft.title}
-                </p>
-              </div>
-            </Link>
+            <PostListRow key={draft.slug} href={`/stacks/new-post/${draft.id}`} date={draft.updated_at} title={draft.title} />
           ))}
           <hr className="my-6 border-line dark:border-line-on-dark" />
         </>
       )}
       {paginatedPosts.map((post) => (
-        <Link
-          key={post.slug}
-          className="flex flex-col space-y-1 mb-4"
-          href={`/stacks/${post.slug}`}
-        >
-          <div className="w-full flex flex-col md:flex-row space-x-0 md:space-x-2">
-            <p className="text-muted dark:text-muted-on-dark w-[100px] tabular-nums">
-              {formatDate(post.published_at, false)}
-            </p>
-            <p className="text-strong dark:text-strong-on-dark tracking-tight">
-              {post.title}
-            </p>
-          </div>
-        </Link>
+        <PostListRow key={post.slug} href={`/stacks/${post.slug}`} date={post.published_at} title={post.title} />
       ))}
       <Pagination
         currentPage={currentPage}

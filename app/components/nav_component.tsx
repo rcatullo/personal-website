@@ -1,5 +1,5 @@
 "use client";
-import { NavbarItem, NavbarAuth } from './ui/ui_navbar_item';
+import { NavLinkItem, NavbarAuth } from './ui/ui_nav_item';
 
 type NavItem = {
   name: string;
@@ -36,7 +36,7 @@ export function Navbar() {
           <div className="flex flex-row space-x-0 items-center">
             {Object.entries(navItems).map(([label, { name, href }]) => {
               return (
-                <NavbarItem key={label} label={label} name={name} href={href} />
+                <NavLinkItem key={label} name={name} href={href} />
               )
             })}
           </div>
