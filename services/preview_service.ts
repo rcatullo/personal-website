@@ -1,11 +1,12 @@
-import { CustomMDX } from 'app/components/mdx_component';
+import type { ReactNode } from 'react';
 import type { MarkdownPreviewState } from 'state/preview_state_actions';
 
 export async function renderPreview(
-  content: string
+  content: string,
+  render: (content: string) => Promise<ReactNode>
 ): Promise<MarkdownPreviewState> {
   try {
-    const renderedContent = await CustomMDX(content);
+    const renderedContent = await render(content);
     return { renderedContent, isLoading: false, error: null };
   } catch {
     return {

@@ -13,16 +13,16 @@ export type Post = {
 const TABLE = 'posts';
 
 export function convertRowToPost(row: db.Row): Post {
-  const toIso = (v: unknown): string =>
+  const convertToIso = (v: unknown): string =>
     v instanceof Date ? v.toISOString() : String(v);
   return {
     id: Number(row.id),
     title: String(row.title),
     slug: String(row.slug),
     published: Boolean(row.published),
-    published_at: toIso(row.published_at),
-    created_at: toIso(row.created_at),
-    updated_at: toIso(row.updated_at),
+    published_at: convertToIso(row.published_at),
+    created_at: convertToIso(row.created_at),
+    updated_at: convertToIso(row.updated_at),
   };
 }
 

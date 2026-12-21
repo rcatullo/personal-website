@@ -15,7 +15,7 @@ export async function writePost(
   { title, content, id }: EditorPost,
   published: boolean
 ): Promise<number> {
-  const res = await fetch('/api/posts', {
+  const res = await fetch(`${window.location.origin}/api/posts`, {
 
     method: id ? 'PUT' : 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -39,7 +39,7 @@ export async function loadDraft(
   id: number
 ): Promise<{ title: string; content: string } | null> {
   try {
-    const res = await fetch(`/api/posts?id=${id}`);
+    const res = await fetch(`${window.location.origin}/api/posts?id=${id}`);
     if (!res.ok) {
       throw new Error(`Failed to fetch draft: ${res.status}`);
     }
@@ -84,7 +84,7 @@ export async function publishPost(post: EditorPost): Promise<boolean> {
 
 export async function unpublishPost(id: number): Promise<boolean> {
   try {
-    const res = await fetch(`/api/posts?id=${id}`, {
+    const res = await fetch(`${window.location.origin}/api/posts?id=${id}`, {
       method: 'GET',
       headers: { 'Content-Type': 'application/json' },
     });
@@ -105,7 +105,7 @@ export async function unpublishPost(id: number): Promise<boolean> {
 
 export async function removePost(id: number): Promise<boolean> {
   try {
-    const res = await fetch('/api/posts', {
+    const res = await fetch(`${window.location.origin}/api/posts`, {
       method: 'DELETE',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id }),

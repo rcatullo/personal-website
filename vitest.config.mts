@@ -1,0 +1,53 @@
+import path from 'node:path';
+import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+  resolve: {
+    alias: {
+      app: path.resolve(__dirname, 'app'),
+      external: path.resolve(__dirname, 'external'),
+      models: path.resolve(__dirname, 'models'),
+      services: path.resolve(__dirname, 'services'),
+      state: path.resolve(__dirname, 'state'),
+      theme: path.resolve(__dirname, 'theme'),
+    },
+  },
+  test: {
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'jsdom',
+          environment: 'jsdom',
+          include: ['tests/**/*_test.ts'],
+          exclude: ['tests/post_model_test.ts'],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'node',
+          environment: 'node',
+          include: ['tests/post_model_test.ts'],
+        },
+      },
+    ],
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'json'],
+      include: [
+        'services/**/*.ts',
+        'models/**/*.ts',
+        'state/**/*.ts',
+        'app/utils/**/*.ts',
+        'lint/**/*.mjs',
+      ],
+      thresholds: {
+        lines: 90,
+        functions: 90,
+        branches: 90,
+        statements: 90,
+      },
+    },
+  },
+});

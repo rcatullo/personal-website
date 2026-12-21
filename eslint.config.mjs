@@ -1,0 +1,137 @@
+import typescriptParser from '@typescript-eslint/parser';
+import {
+  noCommentsRule,
+  noUnexportedFunctionsRule,
+  snakeCaseFileNameRule,
+  verbFirstFunctionRule,
+} from './lint/lint_rules.mjs';
+
+const thirdPartyPackages = [
+  '@mdx-js/*',
+  '@neondatabase/*',
+  '@tanstack/*',
+  '@vercel/*',
+  'geist',
+  'geist/*',
+  'katex',
+  'next-auth',
+  'next-auth/*',
+  'next-mdx-remote',
+  'next-mdx-remote/*',
+  'react-hot-toast',
+  'rehype-katex',
+  'remark-math',
+  'sugar-high',
+  'tailwindcss-border-gradients',
+  'utf-8-validate',
+  'vfile',
+  'vfile-message',
+];
+
+const localPlugin = {
+  rules: {
+    'no-comments': noCommentsRule,
+    'snake-case-file-name': snakeCaseFileNameRule,
+    'verb-first-function': verbFirstFunctionRule,
+    'no-unexported-functions': noUnexportedFunctionsRule,
+  },
+};
+
+export default [
+  {
+    ignores: ['.next/**', 'node_modules/**', 'public/**', 'next-env.d.ts', 'coverage/**'],
+  },
+  {
+    files: ['**/*.{ts,tsx,js,mjs,cjs}'],
+    languageOptions: {
+      parser: typescriptParser,
+      parserOptions: {
+        ecmaFeatures: { jsx: true },
+        sourceType: 'module',
+      },
+    },
+    plugins: { local: localPlugin },
+    rules: {
+      'local/no-comments': 'error',
+      'local/snake-case-file-name': 'error',
+      'local/verb-first-function': 'error',
+      'local/no-unexported-functions': 'error',
+    },
+  },
+  {
+    files: ['app/**/*.{ts,tsx}', 'models/**/*.ts', 'services/**/*.ts', 'state/**/*.ts', 'theme/**/*.{ts,cjs}', 'middleware.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: thirdPartyPackages,
+              message: 'Third-party packages are imported only in external/.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['app/components/**/*.{ts,tsx}', 'state/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: thirdPartyPackages,
+              message: 'Third-party packages are imported only in external/.',
+            },
+            {
+              group: ['models/*', '**/models/*'],
+              message: 'Components and state must not import models. Go through services.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['services/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: thirdPartyPackages,
+              message: 'Third-party packages are imported only in external/.',
+            },
+            {
+              group: ['app/components/*', '**/components/*'],
+              message: 'Services must not import components.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['models/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: thirdPartyPackages,
+              message: 'Third-party packages are imported only in external/.',
+            },
+            {
+              group: ['services/*', '**/services/*', 'app/components/*', '**/components/*'],
+              message: 'Models must not import services or components.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+];

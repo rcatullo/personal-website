@@ -1,5 +1,7 @@
 import { listPublishedPosts } from 'services/post_service'
 
+export const dynamic = 'force-dynamic'
+
 export const baseUrl = 'https://rcatullo.com'
 
 export default async function sitemap() {

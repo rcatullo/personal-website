@@ -1,5 +1,6 @@
 'use client';
 
+import React from 'react';
 import toast, { Toaster } from 'react-hot-toast';
 
 export function notifyError(message: string): void {
@@ -7,5 +8,5 @@ export function notifyError(message: string): void {
 }
 
 export function ToastViewport() {
-  return <Toaster position="bottom-center" />;
+  return React.createElement(Toaster, { position: 'bottom-center' });
 }
