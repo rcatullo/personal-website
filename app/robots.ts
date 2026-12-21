@@ -5,6 +5,7 @@ export default function robots() {
     rules: [
       {
         userAgent: '*',
+        disallow: ['/login', '/admin', '/api/', '/stacks/new-post'],
       },
     ],
     sitemap: `${baseUrl}/sitemap.xml`,
