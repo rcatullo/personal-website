@@ -9,6 +9,7 @@ export type Post = {
   created_at: string;
   updated_at: string;
   markdown: string;
+  version: number;
 };
 
 const TABLE = 'posts';
@@ -25,6 +26,7 @@ export function convertRowToPost(row: db.Row): Post {
     created_at: convertToIso(row.created_at),
     updated_at: convertToIso(row.updated_at),
     markdown: String(row.markdown ?? ''),
+    version: Number(row.version ?? 1),
   };
 }
 
@@ -32,9 +34,15 @@ export async function add(post: Omit<Post, 'id'>): Promise<Post> {
   return convertRowToPost(await db.add(TABLE, { ...post }));
 }
 
-export async function update(post: Post): Promise<Post | null> {
+export async function update(
+  post: Post,
+  expectedVersion?: number
+): Promise<Post | null> {
   const { id, ...row } = post;
-  const updated = await db.update(TABLE, id, row);
+  const updated =
+    expectedVersion === undefined
+      ? await db.update(TABLE, id, row)
+      : await db.updateBy(TABLE, { id, version: expectedVersion }, row);
   return updated === null ? null : convertRowToPost(updated);
 }
 

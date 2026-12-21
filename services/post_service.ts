@@ -69,6 +69,7 @@ export interface PostSummary {
   published_at: string;
   created_at: string;
   updated_at: string;
+  version: number;
 }
 
 export interface PostDetail extends PostSummary {
@@ -89,6 +90,7 @@ export function convertPostToSummary(post: Post): PostSummary {
     published_at: post.published_at,
     created_at: post.created_at,
     updated_at: post.updated_at,
+    version: post.version,
   };
 }
 
@@ -122,6 +124,7 @@ interface PostInput {
   content: string;
   published: boolean;
   slug?: string;
+  expected_version?: number;
 }
 
 export function checkIsRecord(value: unknown): value is Record<string, unknown> {
@@ -143,7 +146,7 @@ export function validatePostInput(
     throw new ValidationError('Request body must be a JSON object');
   }
 
-  const { id, title, content, published, slug } = input;
+  const { id, title, content, published, slug, expected_version } = input;
 
   if (typeof title !== 'string' || !title.trim()) {
     throw new ValidationError('Title is required');
@@ -179,7 +182,19 @@ export function validatePostInput(
     }
   }
 
+  if (
+    expected_version !== undefined &&
+    (typeof expected_version !== 'number' ||
+      !Number.isInteger(expected_version) ||
+      expected_version <= 0)
+  ) {
+    throw new ValidationError('Expected version must be a positive integer');
+  }
+
   const validated: PostInput = { title, content, published };
+  if (expected_version !== undefined) {
+    validated.expected_version = expected_version;
+  }
   if (slug !== undefined) {
     validated.slug = slug as string;
   }
@@ -231,10 +246,11 @@ export async function addPostCatchingConflict(
 }
 
 export async function updatePostCatchingConflict(
-  post: Post
+  post: Post,
+  expectedVersion?: number
 ): Promise<Post | null> {
   try {
-    return await postModel.update(post);
+    return await postModel.update(post, expectedVersion);
   } catch (error) {
     if (checkIsUniqueViolation(error)) {
       throw new ConflictError(`Slug is already in use: ${post.slug}`);
@@ -261,6 +277,7 @@ export async function createPost(
     created_at: now,
     updated_at: now,
     markdown: content,
+    version: 1,
   });
   revalidatePaths(['/', '/stacks', `/stacks/${post.slug}`, '/sitemap.xml']);
 
@@ -272,13 +289,22 @@ export async function updatePost(
   input: unknown
 ): Promise<PostSummary> {
   await requireAdmin(req);
-  const { id, title, content, published, slug } = validatePostInput(input, {
-    requireId: true,
-  });
+  const { id, title, content, published, slug, expected_version } =
+    validatePostInput(input, {
+      requireId: true,
+    });
 
   const existing = await postModel.get(id as number);
   if (!existing) {
     throw new NotFoundError('Post not found');
+  }
+  if (
+    expected_version !== undefined &&
+    expected_version !== existing.version
+  ) {
+    throw new ConflictError(
+      'This post was changed elsewhere. Your local copy is kept; reload to get the latest version.'
+    );
   }
   const postSlug = validateSlug(slug ?? existing.slug);
   await validateSlugIsAvailable(postSlug, existing.id);
@@ -295,8 +321,15 @@ export async function updatePost(
     created_at: existing.created_at,
     updated_at: now,
     markdown: content,
-  });
+    version: existing.version + 1,
+  }, expected_version);
   if (!post) {
+    const current = await postModel.get(existing.id);
+    if (current) {
+      throw new ConflictError(
+        'This post was changed elsewhere. Your local copy is kept; reload to get the latest version.'
+      );
+    }
     throw new NotFoundError('Post not found');
   }
   revalidatePaths(['/', '/stacks', `/stacks/${existing.slug}`, `/stacks/${post.slug}`, '/sitemap.xml']);

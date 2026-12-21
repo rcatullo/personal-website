@@ -45,6 +45,7 @@ describe('postModel.add', () => {
       created_at: now,
       updated_at: now,
       markdown: '# Hello',
+      version: 1,
     });
     expect(post.markdown).toBe('# Hello');
     expect(post.id).toBeGreaterThan(0);
@@ -236,6 +237,7 @@ describe('postModel.add slug uniqueness', () => {
         created_at: now,
         updated_at: now,
         markdown: '',
+        version: 1,
       })
     ).rejects.toThrow();
   });
@@ -336,6 +338,7 @@ describe('postModel.update', () => {
       created_at: now,
       updated_at: now,
       markdown: '',
+        version: 1,
     });
     expect(updated).toBeNull();
   });
@@ -352,8 +355,55 @@ describe('postModel.remove', () => {
       created_at: now,
       updated_at: now,
       markdown: '',
+        version: 1,
     });
     await postModel.remove(post.id);
     expect(await postModel.get(post.id)).toBeNull();
+  });
+});
+
+describe('updatePost optimistic concurrency', () => {
+  it('should increment the version on each update', async () => {
+    const req = await buildAdminRequest();
+    const created = await createPost(req, {
+      title: 'Versioned Draft',
+      content: 'v1',
+      published: false,
+    });
+    expect(created.version).toBe(1);
+    const updated = await updatePost(req, {
+      id: created.id,
+      title: 'Versioned Draft',
+      content: 'v2',
+      published: false,
+      expected_version: 1,
+    });
+    expect(updated.version).toBe(2);
+  });
+
+  it('should reject a stale expected version with a conflict and keep server content', async () => {
+    const req = await buildAdminRequest();
+    const created = await createPost(req, {
+      title: 'Conflict Draft',
+      content: 'server',
+      published: false,
+    });
+    await updatePost(req, {
+      id: created.id,
+      title: 'Conflict Draft',
+      content: 'newer server',
+      published: false,
+      expected_version: 1,
+    });
+    await expect(
+      updatePost(req, {
+        id: created.id,
+        title: 'Conflict Draft',
+        content: 'stale local',
+        published: false,
+        expected_version: 1,
+      })
+    ).rejects.toMatchObject({ status: 409 });
+    expect((await postModel.get(created.id))?.markdown).toBe('newer server');
   });
 });

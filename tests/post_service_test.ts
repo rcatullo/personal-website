@@ -101,6 +101,7 @@ describe('convertPostToSummary', () => {
       published_at: '2026-01-01T00:00:00.000Z',
       created_at: '2026-01-01T00:00:00.000Z',
       markdown: 'body',
+      version: 3,
       updated_at: '2026-01-02T00:00:00.000Z',
     });
     expect(summary).toEqual({
@@ -111,6 +112,7 @@ describe('convertPostToSummary', () => {
       published_at: '2026-01-01T00:00:00.000Z',
       created_at: '2026-01-01T00:00:00.000Z',
       updated_at: '2026-01-02T00:00:00.000Z',
+      version: 3,
     });
   });
 });
@@ -382,5 +384,38 @@ describe('validatePostInput slug', () => {
         slug: 'my-slug',
       })
     ).toEqual({ title: 'T', content: 'C', published: true, slug: 'my-slug' });
+  });
+});
+
+
+describe('validatePostInput expected_version', () => {
+  it('should keep a valid expected version', () => {
+    expect(
+      validatePostInput({
+        id: 7,
+        title: 'T',
+        content: 'C',
+        published: false,
+        expected_version: 3,
+      })
+    ).toEqual({
+      id: 7,
+      title: 'T',
+      content: 'C',
+      published: false,
+      expected_version: 3,
+    });
+  });
+
+  it('should reject a non-positive expected version', () => {
+    expect(() =>
+      validatePostInput({
+        id: 7,
+        title: 'T',
+        content: 'C',
+        published: false,
+        expected_version: 0,
+      })
+    ).toThrow('Expected version must be a positive integer');
   });
 });

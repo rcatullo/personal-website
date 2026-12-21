@@ -4,8 +4,10 @@ import {
   setActiveTab,
   setContent,
   setId,
+  setConflict,
   setSaveStatus,
   setTitle,
+  setVersion,
 } from 'state/editor_state_actions';
 import {
   createInitialEditorState,
@@ -38,7 +40,17 @@ describe('reduceEditorState', () => {
       id: 7,
       activeTab: 'preview',
       saveStatus: 'saved',
+      version: undefined,
+      conflict: false,
     });
+  });
+
+  it('should assign version and conflict', () => {
+    let state = createInitialEditorState(7);
+    state = reduceEditorState(state, setVersion(4));
+    state = reduceEditorState(state, setConflict(true));
+    expect(state.version).toBe(4);
+    expect(state.conflict).toBe(true);
   });
 
   it('should assign title and content from loadDraft', () => {
@@ -60,6 +72,8 @@ describe('createInitialEditorState', () => {
       id: undefined,
       activeTab: 'edit',
       saveStatus: 'idle',
+      version: undefined,
+      conflict: false,
     });
   });
 });

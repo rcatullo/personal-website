@@ -4,7 +4,13 @@ import { MdxEditor } from '../editor/mdx_editor';
 import Actions from './drafting_actions';
 import { useRouter } from 'next/navigation';
 import * as editorService from 'services/editor_service';
-import { loadDraft, setContent, setId, setTitle } from 'state/editor_state_actions';
+import {
+  loadDraft,
+  setContent,
+  setId,
+  setTitle,
+  setVersion,
+} from 'state/editor_state_actions';
 import { reduceEditorState, createInitialEditorState } from 'state/editor_state_reducer';
 
 interface PostFormProps {
@@ -18,29 +24,62 @@ export function PostForm({ params }: PostFormProps) {
   );
   const router = useRouter();
 
-  const handleContentChange = useCallback((newContent: string) => {
-    dispatch(setContent(newContent));
-  }, []);
+  const handleContentChange = useCallback(
+    (newContent: string) => {
+      dispatch(setContent(newContent));
+      editorService.writeLocalBackup({
+        title: state.title,
+        content: newContent,
+        id: state.id,
+        version: state.version,
+      });
+    },
+    [state.title, state.id, state.version]
+  );
 
   const handleTitleChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       dispatch(setTitle(e.target.value));
+      editorService.writeLocalBackup({
+        title: e.target.value,
+        content: state.content,
+        id: state.id,
+        version: state.version,
+      });
     },
-    []
+    [state.content, state.id, state.version]
   );
 
   useEffect(() => {
     if (state.id) {
-
       editorService.loadDraft(state.id).then((draft) => {
         if (draft.kind === 'loaded') {
-          dispatch(loadDraft(draft.title, draft.content));
+          const backup = editorService.readLocalBackup(state.id);
+          if (editorService.getDraftSource(draft, backup) === 'local' && backup) {
+            dispatch(loadDraft(backup.title, backup.content, draft.version));
+          } else {
+            dispatch(loadDraft(draft.title, draft.content, draft.version));
+          }
         } else if (draft.kind === 'missing') {
+          const backup = editorService.readLocalBackup(state.id);
+          if (backup) {
+            dispatch(loadDraft(backup.title, backup.content));
+          }
           dispatch(setId(undefined));
+          dispatch(setVersion(undefined));
+        } else {
+          const backup = editorService.readLocalBackup(state.id);
+          if (backup) {
+            dispatch(loadDraft(backup.title, backup.content, backup.version));
+          }
         }
       });
+    } else {
+      const backup = editorService.readLocalBackup(undefined);
+      if (backup && (backup.title || backup.content)) {
+        dispatch(loadDraft(backup.title, backup.content));
+      }
     }
-
   }, []);
 
   const handlePublish = (e: FormEvent) => {
@@ -71,8 +110,9 @@ export function PostForm({ params }: PostFormProps) {
         state={state}
         dispatch={dispatch}
         onContentChange={handleContentChange}
-        onSaveSuccess={(newId, isNew) => {
+        onSaveSuccess={(newId, isNew, version) => {
           dispatch(setId(newId));
+          dispatch(setVersion(version));
           if (isNew) {
             router.push(`/stacks/new-post/${newId}`);
           }
@@ -84,9 +124,11 @@ export function PostForm({ params }: PostFormProps) {
           id: state.id,
           title: state.title,
           content: state.content,
+          version: state.version,
           draft: true,
         }}
         setId={(newId) => dispatch(setId(newId))}
+        setVersion={(version) => dispatch(setVersion(version))}
       />
     </form>
   );

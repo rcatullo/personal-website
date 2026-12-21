@@ -8,6 +8,7 @@ type ActionParams = {
     id?: number;
     title?: string;
     content?: string;
+    version?: number;
     draft: boolean;
 }
 
@@ -33,7 +34,7 @@ export const DeleteButton = ({ params }: { params: ActionParams }) => {
     )
 }
 
-export const DraftButton = ({params, setId}: { params: ActionParams, setId?: (id: number) => void }) => {
+export const DraftButton = ({params, setId, setVersion}: { params: ActionParams, setId?: (id: number) => void, setVersion?: (version: number) => void }) => {
     const router = useRouter();
     return (
         <IconButton title={params.draft ? 'Save Draft' : 'Convert to Draft'} onClick={async () => {
@@ -41,12 +42,14 @@ export const DraftButton = ({params, setId}: { params: ActionParams, setId?: (id
                     id: params.id,
                     title: params.title!,
                     content: params.content!,
+                    version: params.version,
                     draft: params.draft,
                 });
                 if (outcome.kind === 'unpublished') {
                     router.push(`/stacks/new-post/${outcome.id}`);
                 } else if (outcome.kind === 'saved') {
                     setId?.(outcome.id);
+                    setVersion?.(outcome.version);
                 }
             }}
         >
@@ -69,6 +72,7 @@ export const PublishButton = ({ params }: { params: ActionParams }) => {
                         title: params.title!,
                         content: params.content!,
                         id: params.id,
+                        version: params.version,
                     });
                     if (ok) {
                         router.push('/stacks');
@@ -87,7 +91,7 @@ export const PublishButton = ({ params }: { params: ActionParams }) => {
     )
 }
 
-export default function Actions({ params, setId }: { params: ActionParams, setId?: (id: number | undefined) => void }) {
+export default function Actions({ params, setId, setVersion }: { params: ActionParams, setId?: (id: number | undefined) => void, setVersion?: (version: number) => void }) {
     const { data: session } = useSession();
     if (!session) return null;
 
@@ -95,7 +99,7 @@ export default function Actions({ params, setId }: { params: ActionParams, setId
         <div className="flex justify-between w-full mt-6 p-2">
             <div className="flex gap-1">
                 <PublishButton params={params} />
-                <DraftButton params={params} setId={setId} />
+                <DraftButton params={params} setId={setId} setVersion={setVersion} />
             </div>
             <div className="flex gap-1">
                 <DeleteButton params={params} />

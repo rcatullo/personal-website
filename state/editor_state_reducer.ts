@@ -6,6 +6,8 @@ export const createInitialEditorState = (id?: number): EditorState => ({
   id,
   activeTab: 'edit',
   saveStatus: 'idle',
+  version: undefined,
+  conflict: false,
 });
 
 export function reduceEditorState(
@@ -23,11 +25,16 @@ export function reduceEditorState(
       return { ...state, activeTab: action.payload.activeTab };
     case 'setSaveStatus':
       return { ...state, saveStatus: action.payload.saveStatus };
+    case 'setVersion':
+      return { ...state, version: action.payload.version };
+    case 'setConflict':
+      return { ...state, conflict: action.payload.conflict };
     case 'loadDraft':
       return {
         ...state,
         title: action.payload.title,
         content: action.payload.content,
+        version: action.payload.version ?? state.version,
       };
   }
 }

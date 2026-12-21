@@ -11,6 +11,7 @@ const TABLES = {
     'created_at',
     'updated_at',
     'markdown',
+    'version',
   ],
 } as const;
 
@@ -100,6 +101,28 @@ export async function update(
     `UPDATE ${table} SET ${assignments} ` +
       `WHERE id = $${columns.length + 1} RETURNING *`,
     [...columns.map((column) => row[column]), id]
+  );
+  return rows.length === 0 ? null : (rows[0] as Row);
+}
+
+export async function updateBy(
+  table: Table,
+  criteria: Row,
+  row: Row
+): Promise<Row | null> {
+  const columns = Object.keys(row);
+  validateColumns(table, columns);
+  const criteriaColumns = Object.keys(criteria);
+  validateColumns(table, criteriaColumns);
+  const assignments = columns
+    .map((column, i) => `${column} = $${i + 1}`)
+    .join(', ');
+  const conditions = criteriaColumns
+    .map((column, i) => `${column} = $${columns.length + i + 1}`)
+    .join(' AND ');
+  const rows = await getSqlClient().query(
+    `UPDATE ${table} SET ${assignments} WHERE ${conditions} RETURNING *`,
+    [...columns.map((column) => row[column]), ...criteriaColumns.map((column) => criteria[column])]
   );
   return rows.length === 0 ? null : (rows[0] as Row);
 }
