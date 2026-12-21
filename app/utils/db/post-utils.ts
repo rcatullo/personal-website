@@ -1,5 +1,6 @@
 import { sql } from './client'
 import { Post, rowToPost } from './types'
+import { validatePostInput } from 'app/utils/validation'
 
 export async function insertPost(post: Post): Promise<Post> {
   try {
@@ -22,7 +23,6 @@ export async function insertContent(id: number, content: string): Promise<void> 
   }
 }
 
-export function validate({ title, published }: Post): void {
-  if (!title?.trim()) throw new Error('Title is required');
-  if (typeof published !== 'boolean') throw new Error('Published status must be a boolean');
+export function validate(input: unknown): void {
+  validatePostInput(input);
 }

@@ -1,16 +1,10 @@
 
-const standardStyURL = "https://raw.githubusercontent.com/rcatullo/standard-latex-papers/main/standard-operators.sty";
-export { standardStyURL };
+import { standardOperatorsSty } from './katex-macros';
 
-async function readStyFile(): Promise<string> {
-  const response = await fetch(standardStyURL);
-  
-  if (!response.ok) {
-    throw new Error(`Failed to fetch macros: ${response.statusText}`);
-  }
-  
-  return await response.text();
-}
+// Macros are vendored in katex-macros.ts (see that file for provenance).
+// They used to be fetched at runtime from the unpinned main branch of
+// another repo on every render — a supply-chain/availability risk if
+// that repo changed or went down.
 
 function findBalancedClosing(input: string, start: number) {
   let stack = 0;
@@ -65,7 +59,11 @@ function parseStytoMacros(fileContent: string) {
     return { ...macros, ...customMacros };
 }
 
+let cachedMacros: Record<string, string> | null = null;
+
 export async function generateMacros(): Promise<Record<string, string>> {
-  const content = await readStyFile();
-  return parseStytoMacros(content)
+  if (!cachedMacros) {
+    cachedMacros = parseStytoMacros(standardOperatorsSty);
+  }
+  return cachedMacros;
 }

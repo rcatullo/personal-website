@@ -2,24 +2,87 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { isAdminRequest, requireAdmin } from 'app/utils/auth';
 import { getContentById, getDrafts, getPostById, getPosts } from 'app/utils/db/get-utils';
-import { insertContent, insertPost, validate } from 'app/utils/db/post-utils';
+import { insertContent, insertPost } from 'app/utils/db/post-utils';
 import { updatePost, updateContent } from 'app/utils/db/put-utils';
-import { deletePost, validateDeleteRequest } from 'app/utils/db/delete-utils';
+import { deletePost } from 'app/utils/db/delete-utils';
 import { Post, fullPost } from 'app/utils/db/types';
+import {
+  MAX_BODY_BYTES,
+  ValidationError,
+  validateId,
+  validatePostInput,
+} from 'app/utils/validation';
+import { MUTATION_LIMIT, checkRateLimit, clientIp } from 'app/utils/rate-limit';
 
 // Middleware excludes /api routes, so every handler here verifies the
 // signed-in admin itself (see app/utils/auth.ts). Published posts stay
 // publicly readable; creating/editing/deleting and reading drafts do not.
+//
+// Error responses never echo raw database/internal error messages:
+// validation failures return their (safe) message with 400, everything
+// else is logged server-side and answered with a generic error.
+
+function errorResponse(error: unknown, context: string): NextResponse {
+  if (error instanceof ValidationError) {
+    return NextResponse.json(
+      { success: false, error: error.message },
+      { status: 400 }
+    );
+  }
+  console.error(context, error);
+  const notFound =
+    error instanceof Error && error.message.includes('not found');
+  return NextResponse.json(
+    { success: false, error: notFound ? 'Post not found' : 'Internal server error' },
+    { status: notFound ? 404 : 500 }
+  );
+}
+
+/** 429 response if this IP is over the mutation limit, else null. */
+function rateLimited(req: NextRequest): NextResponse | null {
+  const { allowed, retryAfterSeconds } = checkRateLimit(
+    `posts-mutation:${clientIp(req)}`,
+    MUTATION_LIMIT.limit,
+    MUTATION_LIMIT.windowMs
+  );
+  if (allowed) return null;
+  return NextResponse.json(
+    { success: false, error: 'Too many requests' },
+    { status: 429, headers: { 'Retry-After': String(retryAfterSeconds) } }
+  );
+}
+
+/**
+ * Read and parse a JSON body with a hard size cap. The Content-Length
+ * check rejects oversized bodies up front; the text-length check
+ * covers chunked/absent headers.
+ */
+async function readJsonBody(req: NextRequest): Promise<unknown> {
+  const declared = Number(req.headers.get('content-length'));
+  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
+    throw new ValidationError('Request body too large');
+  }
+  const text = await req.text();
+  if (text.length > MAX_BODY_BYTES) {
+    throw new ValidationError('Request body too large');
+  }
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new ValidationError('Request body must be valid JSON');
+  }
+}
 
 export async function POST(req: NextRequest) {
+  const limited = rateLimited(req);
+  if (limited) return limited;
   const unauthorized = await requireAdmin(req);
   if (unauthorized) return unauthorized;
 
   try {
-    const input = await req.json();
-    validate(input);
-
-    const { title, content, published } = input;
+    const { title, content, published } = validatePostInput(
+      await readJsonBody(req)
+    );
     const post: Post = await fullPost({ partial: { title, published } });
     const data = await insertPost(post);
     await insertContent(data.id, content);
@@ -29,57 +92,47 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : 'An unexpected error occurred';
-    console.error('Error creating post:', error);
-
-    return NextResponse.json(
-      { success: false, error: errorMessage },
-      { status: error instanceof Error && error.message.includes('Failed to create') ? 400 : 500 }
-    );
+    return errorResponse(error, 'Error creating post:');
   }
 }
 
 export async function PUT(req: NextRequest) {
+  const limited = rateLimited(req);
+  if (limited) return limited;
   const unauthorized = await requireAdmin(req);
   if (unauthorized) return unauthorized;
 
   try {
-    const { id, title, content, published } = await req.json();
+    const { id, title, content, published } = validatePostInput(
+      await readJsonBody(req),
+      { requireId: true }
+    );
     const update: Post = await fullPost({ partial: { id, title, published } });
     const data = await updatePost(update);
-    await updateContent(id, content);
+    await updateContent(id as number, content);
 
     return NextResponse.json(
-      { success: true, data},
+      { success: true, data },
       { status: 200 }
     );
-
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : 'An unexpected error occurred';
-    console.error('Error updating post:', error);
-
-    const statusCode = error instanceof Error && error.message.includes('Failed to fetch post')
-      ? 404
-      : error instanceof Error && error.message.includes('Failed to update')
-        ? 400
-        : 500;
-
-    return NextResponse.json(
-      { success: false, error: errorMessage },
-      { status: statusCode }
-    );
+    return errorResponse(error, 'Error updating post:');
   }
 }
 
-
 export async function DELETE(req: NextRequest) {
+  const limited = rateLimited(req);
+  if (limited) return limited;
   const unauthorized = await requireAdmin(req);
   if (unauthorized) return unauthorized;
 
   try {
-    const { id } = await req.json();
-
-    validateDeleteRequest(id);
+    const body = await readJsonBody(req);
+    const id = validateId(
+      typeof body === 'object' && body !== null
+        ? (body as Record<string, unknown>).id
+        : undefined
+    );
 
     await deletePost(id);
 
@@ -88,15 +141,7 @@ export async function DELETE(req: NextRequest) {
       { status: 200 }
     );
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : 'An unexpected error occurred';
-    console.error('Error deleting post:', error);
-
-    const statusCode = errorMessage.includes('not found') ? 404 : 500;
-
-    return NextResponse.json(
-      { success: false, error: errorMessage },
-      { status: statusCode }
-    );
+    return errorResponse(error, 'Error deleting post:');
   }
 }
 
@@ -127,11 +172,7 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const id = Number(searchParams.get('id'));
-
-    if (!id || isNaN(id)) {
-      throw new Error('Post ID is required and must be a number');
-    }
+    const id = validateId(Number(searchParams.get('id')));
 
     let post: Post;
     try {
@@ -159,14 +200,6 @@ export async function GET(req: NextRequest) {
       { status: 200 }
     );
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : 'An unexpected error occurred';
-    console.error('Error fetching post:', error);
-
-    const statusCode = error instanceof Error && error.message.includes('not found') ? 404 : 500;
-
-    return NextResponse.json(
-      { success: false, error: errorMessage },
-      { status: statusCode }
-    );
+    return errorResponse(error, 'Error fetching post:');
   }
 }
