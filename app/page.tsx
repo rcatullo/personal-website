@@ -3,6 +3,25 @@ import Posts from 'app/components/posts_component'
 import { listPublishedPosts } from 'services/post_service';
 import { CustomMDX } from 'app/components/mdx_component';
 
+export const metadata = {
+  title: { absolute: 'Ryan Catullo' },
+  description: 'Ryan Catullo — mathematics and computer science at Stanford, machine learning, and writing on pure mathematics.',
+  alternates: { canonical: '/' },
+  openGraph: {
+    title: 'Ryan Catullo',
+    description: 'Mathematics and computer science at Stanford, machine learning, and writing on pure mathematics.',
+    url: '/',
+    siteName: 'Ryan Catullo',
+    locale: 'en_US',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary',
+    title: 'Ryan Catullo',
+    description: 'Mathematics and computer science at Stanford, machine learning, and writing on pure mathematics.',
+  },
+};
+
 export const revalidate = 3600;
 
 export default async function Page() {

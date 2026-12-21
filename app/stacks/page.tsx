@@ -5,6 +5,20 @@ import { listPublishedPosts } from 'services/post_service'
 export const metadata = {
   title: 'The Stacks',
   description: 'A series of math blog posts.',
+  alternates: { canonical: '/stacks' },
+  openGraph: {
+    title: 'The Stacks',
+    description: 'A series of math blog posts.',
+    url: '/stacks',
+    siteName: 'Ryan Catullo',
+    locale: 'en_US',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary',
+    title: 'The Stacks',
+    description: 'A series of math blog posts.',
+  },
 }
 
 export const revalidate = 3600;

@@ -3,6 +3,9 @@ import { formatDate } from 'app/utils/date_util'
 import { baseUrl } from 'app/sitemap'
 import { CustomMDX } from 'app/components/mdx_component'
 import Actions from 'app/components/drafting/drafting_actions'
+import { notFound } from 'next/navigation'
+import { NotFoundError } from 'services/service_errors'
+import { buildPostMetadata } from 'services/post_metadata_service'
 
 export async function generateStaticParams() {
   try {
@@ -15,6 +18,19 @@ export async function generateStaticParams() {
 
 export const revalidate = 3600;
 
+export async function generateMetadata({ params }) {
+  const { slug } = await params;
+  try {
+    const post = await readPublishedPostBySlug(slug);
+    return buildPostMetadata(post, baseUrl);
+  } catch (err) {
+    if (err instanceof NotFoundError) {
+      return { title: 'Post not found', robots: { index: false, follow: false } };
+    }
+    throw err;
+  }
+}
+
 export default async function Page({ params }) {
 
   const { slug } = await params;
@@ -26,8 +42,10 @@ export default async function Page({ params }) {
     mdx = post.content;
     renderedMdx = await CustomMDX(mdx);
   } catch (err) {
-    console.error(err);
-    return <p className="text-muted dark:text-muted-on-dark">Not found.</p>
+    if (err instanceof NotFoundError) {
+      notFound();
+    }
+    throw err;
   }
 
     return (
@@ -38,6 +56,9 @@ export default async function Page({ params }) {
             dangerouslySetInnerHTML={{
                 __html: JSON.stringify({
                 '@type': 'BlogPosting',
+                headline: post.title,
+                datePublished: post.published_at,
+                dateModified: post.updated_at,
 
                 url: `${baseUrl}/stacks/${post.slug}`,
                 author: {
