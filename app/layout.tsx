@@ -1,5 +1,6 @@
 import './global.css'
 import type { Metadata } from 'next'
+import { headers } from 'next/headers'
 import { GeistSans } from 'geist/font/sans'
 import { GeistMono } from 'geist/font/mono'
 import { Navbar } from './components/nav'
@@ -39,11 +40,20 @@ export const metadata: Metadata = {
 
 const cx = (...classes) => classes.filter(Boolean).join(' ')
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
+  // Reading headers() opts every page into dynamic rendering, which
+  // the per-request CSP nonce (middleware.ts) requires: statically
+  // prerendered HTML would carry script tags without a matching
+  // nonce and the browser would block them. Next.js stamps the nonce
+  // onto its own scripts automatically; pages with inline scripts
+  // read x-nonce themselves. Cost is small here: /, /stacks,
+  // /stacks/[slug] and the editor already use revalidate = 0; only
+  // /projects was fully static.
+  await headers()
   return (
     <html
       lang="en"

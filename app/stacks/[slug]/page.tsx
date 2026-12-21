@@ -3,6 +3,7 @@ import { formatDate } from 'app/utils/utils'
 import { baseUrl } from 'app/sitemap'
 import { CustomMDX } from 'app/components/mdx'
 import Actions from 'app/components/drafting/actions'
+import { headers } from 'next/headers'
 
 // Generate static params at build time
 export async function generateStaticParams() {
@@ -61,10 +62,12 @@ export default async function Page({ params }) {
     return <p className="text-neutral-600 dark:text-neutral-400">Not found.</p>
   }
 
+    const nonce = (await headers()).get('x-nonce') ?? undefined
     return (
         <section>
             <script
             type="application/ld+json"
+            nonce={nonce}
             suppressHydrationWarning
             dangerouslySetInnerHTML={{
                 __html: JSON.stringify({
