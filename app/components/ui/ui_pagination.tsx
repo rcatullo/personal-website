@@ -6,6 +6,26 @@ interface PaginationProps {
   onPageChange: (page: number) => void;
 }
 
+interface PaginationArrowButtonProps {
+  label: string;
+  disabled: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}
+
+export function PaginationArrowButton({ label, disabled, onClick, children }: PaginationArrowButtonProps) {
+  return (
+    <button
+      className="px-3 py-2 text-sm font-medium text-muted dark:text-muted-on-dark hover:text-strong dark:hover:text-strong-on-dark disabled:opacity-30 disabled:cursor-not-allowed transition-colors duration-200"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+    >
+      {children}
+    </button>
+  );
+}
+
 const Pagination: React.FC<PaginationProps> = ({ currentPage, totalPages, onPageChange }) => {
   if (totalPages <= 1) return null;
 
@@ -16,14 +36,7 @@ const Pagination: React.FC<PaginationProps> = ({ currentPage, totalPages, onPage
 
   return (
     <nav className="flex justify-center items-center space-x-1 mt-12 mb-8">
-      <button
-        className="px-3 py-2 text-sm font-medium text-muted dark:text-muted-on-dark hover:text-strong dark:hover:text-strong-on-dark disabled:opacity-30 disabled:cursor-not-allowed transition-colors duration-200"
-        onClick={() => onPageChange(currentPage - 1)}
-        disabled={currentPage === 1}
-        aria-label="Previous page"
-      >
-        ←
-      </button>
+      <PaginationArrowButton label="Previous page" disabled={currentPage === 1} onClick={() => onPageChange(currentPage - 1)}>←</PaginationArrowButton>
       {pageNumbers.map((num) => (
         <button
           key={num}
@@ -38,14 +51,7 @@ const Pagination: React.FC<PaginationProps> = ({ currentPage, totalPages, onPage
           {num}
         </button>
       ))}
-      <button
-        className="px-3 py-2 text-sm font-medium text-muted dark:text-muted-on-dark hover:text-strong dark:hover:text-strong-on-dark disabled:opacity-30 disabled:cursor-not-allowed transition-colors duration-200"
-        onClick={() => onPageChange(currentPage + 1)}
-        disabled={currentPage === totalPages}
-        aria-label="Next page"
-      >
-        →
-      </button>
+      <PaginationArrowButton label="Next page" disabled={currentPage === totalPages} onClick={() => onPageChange(currentPage + 1)}>→</PaginationArrowButton>
     </nav>
   );
 };

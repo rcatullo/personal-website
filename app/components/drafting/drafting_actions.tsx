@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import * as editorService from 'services/editor_service';
 import { useSession } from 'external/external_next_auth_client';
+import { IconButton } from '../ui/ui_icon_button';
 
 type ActionParams = {
     id?: number;
@@ -13,17 +14,13 @@ type ActionParams = {
 export const DeleteButton = ({ params }: { params: ActionParams }) => {
     const router = useRouter();
     return (
-        <button
-            type="button"
-            title="Delete"
-            onClick={async () => {
+        <IconButton title="Delete" variant="danger" onClick={async () => {
                 if (window.confirm('Are you sure you want to delete this post?')) {
                     if (await editorService.removePost(params.id!)) {
                         router.push('/stacks');
                     }
                 }
             }}
-            className="p-2 text-danger hover:bg-danger-surface dark:hover:bg-danger-surface-on-dark/30 rounded-full transition-colors"
         >
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M3 6h18" />
@@ -32,17 +29,14 @@ export const DeleteButton = ({ params }: { params: ActionParams }) => {
                 <line x1="10" y1="11" x2="10" y2="17" />
                 <line x1="14" y1="11" x2="14" y2="17" />
             </svg>
-        </button>
+        </IconButton>
     )
 }
 
 export const DraftButton = ({params, setId}: { params: ActionParams, setId?: (id: number) => void }) => {
     const router = useRouter();
     return (
-        <button
-            type="button"
-            title={params.draft ? 'Save Draft' : 'Convert to Draft'}
-            onClick={async () => {
+        <IconButton title={params.draft ? 'Save Draft' : 'Convert to Draft'} onClick={async () => {
                 const outcome = await editorService.handleDraftButton({
                     id: params.id,
                     title: params.title!,
@@ -55,14 +49,13 @@ export const DraftButton = ({params, setId}: { params: ActionParams, setId?: (id
                     setId?.(outcome.id);
                 }
             }}
-            className="p-2 text-icon dark:text-icon-on-dark hover:bg-surface-icon-hover dark:hover:bg-surface-icon-hover-on-dark rounded-full transition-colors"
         >
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
                 <polyline points="17 21 17 13 7 13 7 21" />
                 <polyline points="7 3v5h8" />
             </svg>
-        </button>
+        </IconButton>
     )
 }
 
@@ -70,10 +63,7 @@ export const PublishButton = ({ params }: { params: ActionParams }) => {
     const router = useRouter();
     if (!params.draft) return null;
     return (
-        <button
-            type="button"
-            title="Publish"
-            onClick={async () => {
+        <IconButton title="Publish" onClick={async () => {
                 if (window.confirm('Are you sure you want to publish this post?')) {
                     const ok = await editorService.publishPost({
                         title: params.title!,
@@ -85,7 +75,6 @@ export const PublishButton = ({ params }: { params: ActionParams }) => {
                     }
                 }
             }}
-            className="p-2 text-icon dark:text-icon-on-dark hover:bg-surface-icon-hover dark:hover:bg-surface-icon-hover-on-dark rounded-full transition-colors"
         >
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M18 8h1a4 4 0 0 1 0 8h-1" />
@@ -94,7 +83,7 @@ export const PublishButton = ({ params }: { params: ActionParams }) => {
                 <line x1="10" y1="1" x2="10" y2="4" />
                 <line x1="14" y1="1" x2="14" y2="4" />
             </svg>
-        </button>
+        </IconButton>
     )
 }
 

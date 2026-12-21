@@ -1,3 +1,5 @@
+import { GradientHoverText } from "app/components/ui/ui_gradient_hover_text";
+
 export const metadata = {
   title: 'Projects',
   description: 'A list of my projects and papers.',
@@ -64,10 +66,7 @@ export default function Page() {
               target="_blank"
               href={proj.link}
               download>
-                <span className="group transition duration-500 ease-in-out relative inline-flex">
-                    <span className="absolute bg-gradient-to-r from-light-platinum via-light-aztec-gold to-light-dirty-brown dark:from-dirty-brown dark:via-aztec-gold dark:to-platinum bg-clip-text text-transparent transition-opacity duration-500 ease-in-out opacity-0 group-hover:opacity-100 cursor-pointer top-0 bottom-0">here.</span>
-                    <span className="relative text-ink dark:text-ink-inverse transition-opacity duration-500 ease-in-out group-hover:opacity-0 cursor-pointer">here.</span>
-                  </span>
+                <GradientHoverText wrapperClassName="relative inline-flex" gradientClassName="absolute top-0 bottom-0">here.</GradientHoverText>
               </a>
             </li>
           )
