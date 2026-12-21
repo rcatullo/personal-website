@@ -1,5 +1,4 @@
-import supabase from 'app/utils/supabase/client'
-import { getPostBySlug, getContentById } from 'app/utils/supabase/get-utils'
+import { getPostBySlug, getContentById, getPosts } from 'app/utils/db/get-utils'
 import { formatDate } from 'app/utils/utils'
 import { baseUrl } from 'app/sitemap'
 import { CustomMDX } from 'app/components/mdx'
@@ -7,14 +6,12 @@ import Actions from 'app/components/drafting/actions'
 
 // Generate static params at build time
 export async function generateStaticParams() {
-  const { data: posts } = await supabase
-    .from('posts')
-    .select('slug')
-    .eq('published', true)
-
-  return posts?.map(({ slug }) => ({
-    slug,
-  })) || []
+  try {
+    const posts = await getPosts()
+    return posts.map(({ slug }) => ({ slug }))
+  } catch {
+    return []
+  }
 }
 
 /*export async function generateMetadata({ params }) {

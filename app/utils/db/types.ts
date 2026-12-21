@@ -1,5 +1,5 @@
 import { slugify } from "app/components/mdx";
-import { getPostById, getPostBySlug } from "./get-utils";
+import { getPostById } from "./get-utils";
 
 export type Post = {
     id: number;
@@ -11,14 +11,30 @@ export type Post = {
     updated_at: string;
 }
 
+// Postgres returns timestamptz columns as Date objects (and int8 ids as
+// strings); normalize rows to the Post shape callers already expect.
+export function rowToPost(row: Record<string, unknown>): Post {
+    const toIso = (v: unknown): string =>
+        v instanceof Date ? v.toISOString() : String(v);
+    return {
+        id: Number(row.id),
+        title: String(row.title),
+        slug: String(row.slug),
+        published: Boolean(row.published),
+        published_at: toIso(row.published_at),
+        created_at: toIso(row.created_at),
+        updated_at: toIso(row.updated_at),
+    };
+}
+
   /**
    * This function takes a partial Post object and returns a full Post object.
-   * 
+   *
    * If the partial Post object has an id, it fetches the corresponding Post
    * from the database and fills in the partial Post object with the fetched
    * data. If the partial Post object does not have an id, it creates a new
    * Post object with all default values.
-   * 
+   *
    * @param partial - a partial Post object
    * @returns a full Post object
    */

@@ -2,7 +2,6 @@
 import Link from 'next/link'
 import { formatDate } from 'app/utils/utils'
 import { useEffect, useState } from 'react';
-import { getPosts } from 'app/utils/supabase/get-utils';
 import { useSession } from "next-auth/react"
 import Pagination from './ui/pagination';
 
@@ -21,7 +20,11 @@ export default function Posts({ params }: { params: any[] }) {
   useEffect(() => {
     const update = async () => {
       try {
-        const posts = await getPosts()
+        // Published posts come through the API route; the database is
+        // server-only now (no public anon key like Supabase had).
+        const res = await fetch('/api/posts');
+        if (!res.ok) throw new Error(`Failed to fetch posts: ${res.status}`);
+        const { data: posts } = await res.json();
         setPosts(posts);
       } catch (err) {
         console.error(err);
@@ -30,7 +33,7 @@ export default function Posts({ params }: { params: any[] }) {
       if (session) {
         try {
           // Drafts come through the admin-authenticated API route, not
-          // directly from Supabase with the anon key.
+          // directly from the database.
           const res = await fetch('/api/posts?drafts=true');
           if (!res.ok) throw new Error(`Failed to fetch drafts: ${res.status}`);
           const { data: drafts } = await res.json();

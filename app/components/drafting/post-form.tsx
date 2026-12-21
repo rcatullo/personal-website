@@ -27,7 +27,7 @@ export function PostForm({ params }: PostFormProps) {
   useEffect(() => {
     if (id) {
       // Drafts are admin-only; fetch through the authenticated API route
-      // instead of querying Supabase directly with the anon key.
+      // instead of querying the database directly.
       fetch(`/api/posts?id=${id}`)
         .then(res => {
           if (!res.ok) throw new Error(`Failed to fetch draft: ${res.status}`);

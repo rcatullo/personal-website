@@ -1,6 +1,6 @@
 import NewPostButton from "app/components/ui/new-post-button"
 import Posts from 'app/components/posts'
-import { getPosts } from 'app/utils/supabase/get-utils'
+import { getPosts } from 'app/utils/db/get-utils'
 
 export const metadata = {
   title: 'The Stacks',
