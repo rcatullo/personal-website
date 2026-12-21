@@ -1,56 +1,30 @@
 'use client';
 import Link from 'next/link'
 import { formatDate } from 'app/utils/utils'
-import { useEffect, useState } from 'react';
+import { useEffect, useReducer } from 'react';
 import { useSession } from "external/next-auth-client"
 import Pagination from './ui/pagination';
+import * as postsListService from 'services/posts-list-service';
+import type { PostListItem } from 'services/posts-list-service';
+import { setList, setPage } from 'state/posts-list/actions';
+import { postsListReducer } from 'state/posts-list/reducer';
 
-export default function Posts({ params }: { params: any[] }) {
-  const [posts, setPosts] = useState(params);
-  const [drafts, setDrafts] = useState<any[]>([]);
+// Render + dispatch only: fetching, sorting, and pagination math
+// live in services/posts-list-service.ts; state in the dumb
+// posts-list reducer.
+export default function Posts({ params }: { params: PostListItem[] }) {
+  const [state, dispatch] = useReducer(
+    postsListReducer,
+    postsListService.initialPostsList(params)
+  );
   const { data: session } = useSession();
-  const [currentPage, setCurrentPage] = useState(1);
-  const POSTS_PER_PAGE = 10;
-
-  // Sort posts by published date descending
-  const sortedPosts = [...posts].sort((a, b) => new Date(b.published_at).getTime() - new Date(a.published_at).getTime());
-  const totalPages = Math.ceil(sortedPosts.length / POSTS_PER_PAGE);
-  const paginatedPosts = sortedPosts.slice((currentPage - 1) * POSTS_PER_PAGE, currentPage * POSTS_PER_PAGE);
+  const { drafts, paginatedPosts, currentPage, totalPages } = state;
 
   useEffect(() => {
-    const update = async () => {
-      try {
-        // Published posts come through the API route; the database is
-        // server-only now (no public anon key like Supabase had).
-        const res = await fetch('/api/posts');
-        if (!res.ok) throw new Error(`Failed to fetch posts: ${res.status}`);
-        const { data: posts } = await res.json();
-        setPosts(posts);
-      } catch (err) {
-        console.error(err);
-        setPosts([]);
-      }
-      if (session) {
-        try {
-          // Drafts come through the admin-authenticated API route, not
-          // directly from the database.
-          const res = await fetch('/api/posts?published=false');
-          if (!res.ok) throw new Error(`Failed to fetch drafts: ${res.status}`);
-          const { data: drafts } = await res.json();
-          setDrafts(drafts);
-        } catch (err) {
-          console.error(err);
-          setDrafts([]);
-        }
-      }
-    };
-    update();
+    postsListService.loadPostsList(!!session).then((list) => {
+      dispatch(setList(list));
+    });
   }, [session]);
-
-  useEffect(() => {
-    // Reset to first page if posts change
-    setCurrentPage(1);
-  }, [posts]);
 
   return (
     <div>
@@ -100,7 +74,7 @@ export default function Posts({ params }: { params: any[] }) {
       <Pagination
         currentPage={currentPage}
         totalPages={totalPages}
-        onPageChange={setCurrentPage}
+        onPageChange={(page) => dispatch(setPage(postsListService.paginate(state.posts, page)))}
       />
     </div>
   )

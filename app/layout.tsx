@@ -7,6 +7,7 @@ import { AnalyticsScripts } from 'external/analytics'
 import Footer from './components/footer'
 import { baseUrl } from './sitemap'
 import { AuthProvider } from "external/next-auth-client";
+import { ToastViewport } from "external/toast";
 
 export const metadata: Metadata = {
   metadataBase: new URL(baseUrl),
@@ -68,6 +69,7 @@ export default async function RootLayout({
           {children}
           <Footer />
           <AnalyticsScripts />
+          <ToastViewport />
         </AuthProvider>
         </main>
       </body>

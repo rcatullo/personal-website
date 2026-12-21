@@ -1,8 +1,11 @@
 'use client';
 import { useRouter } from "next/navigation";
-import { deletePost, draftPost, publish, save } from 'app/utils/post-actions'
-import { useSession } from 'next-auth/react';
+import * as editorService from 'services/editor-service';
+import { useSession } from 'external/next-auth-client';
 
+// Render + dispatch only: confirm dialogs and navigation live here
+// (UI concerns); every decision about the post itself is in
+// services/editor-service.ts, which toasts on failure.
 type ActionParams = {
     id?: number;
     title?: string;
@@ -18,8 +21,9 @@ const DeleteButton = ({ params }: { params: ActionParams }) => {
             title="Delete"
             onClick={async () => {
                 if (window.confirm('Are you sure you want to delete this post?')) {
-                    await deletePost(params.id!);
-                    router.push('/stacks');
+                    if (await editorService.removePost(params.id!)) {
+                        router.push('/stacks');
+                    }
                 }
             }}
             className="p-2 text-danger hover:bg-danger-surface dark:hover:bg-danger-surface-on-dark/30 rounded-full transition-colors"
@@ -42,12 +46,16 @@ const DraftButton = ({params, setId}: { params: ActionParams, setId?: (id: numbe
             type="button"
             title={params.draft ? 'Save Draft' : 'Convert to Draft'}
             onClick={async () => {
-                if (!params.draft) {
-                    await draftPost(params.id!); 
-                    router.push(`/stacks/new-post/${params.id}`)
-                } else {
-                    const id = await save(params.title!, params.content!, params.id); 
-                    setId?.(id!);
+                const outcome = await editorService.handleDraftButton({
+                    id: params.id,
+                    title: params.title!,
+                    content: params.content!,
+                    draft: params.draft,
+                });
+                if (outcome.kind === 'unpublished') {
+                    router.push(`/stacks/new-post/${outcome.id}`);
+                } else if (outcome.kind === 'saved') {
+                    setId?.(outcome.id);
                 }
             }}
             className="p-2 text-icon dark:text-icon-on-dark hover:bg-surface-icon-hover dark:hover:bg-surface-icon-hover-on-dark rounded-full transition-colors"
@@ -70,8 +78,14 @@ const PublishButton = ({ params }: { params: ActionParams }) => {
             title="Publish"
             onClick={async () => {
                 if (window.confirm('Are you sure you want to publish this post?')) {
-                    await publish(params.title!, params.content!, params.id); 
-                    router.push('/stacks');
+                    const ok = await editorService.publishPost({
+                        title: params.title!,
+                        content: params.content!,
+                        id: params.id,
+                    });
+                    if (ok) {
+                        router.push('/stacks');
+                    }
                 }
             }}
             className="p-2 text-icon dark:text-icon-on-dark hover:bg-surface-icon-hover dark:hover:bg-surface-icon-hover-on-dark rounded-full transition-colors"

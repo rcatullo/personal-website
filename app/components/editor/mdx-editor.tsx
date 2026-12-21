@@ -1,73 +1,76 @@
 'use client';
-import React, { useState, useCallback } from 'react';
+import React, { useCallback, type Dispatch } from 'react';
 import { EditorTabs } from './editor-tabs';
 import { EditorContent } from './editor-content';
 import { useDebounce } from 'app/hooks/use-debounce';
-import { useAutoSave } from './use-auto-save';
 import StatusIndicator from '../ui/status-indicator';
-
-type EditorTab = 'edit' | 'preview';
+import * as editorService from 'services/editor-service';
+import {
+  setActiveTab,
+  setSaveStatus,
+  type EditorAction,
+  type EditorState,
+  type EditorTab,
+} from 'state/editor/actions';
 
 interface MdxEditorProps {
-  value: string;
-  onChange: (newVal: string) => void;
-  title: string;
-  postId?: number;
-  onSaveSuccess?: (id: number) => void;
+  state: EditorState;
+  dispatch: Dispatch<EditorAction>;
+  onContentChange: (newVal: string) => void;
+  onSaveSuccess?: (id: number, isNew: boolean) => void;
 }
 
-  /**
-   * An editor component for MDX content, with tabs for switching between edit
-   * and preview modes.
-   *
-   * @param {string} value - The initial value of the editor
-   * @param {(newVal: string) => void} onChange - A callback to call when the
-   *   value of the editor changes
-   * @param {string} title - The title of the post being edited
-   * @param {number} postId - The ID of the post being edited, if it already exists
-   * @param {(id: number) => void} onSaveSuccess - A callback to call when the
-   *   post is successfully saved
-   */
-export function MdxEditor({ value, onChange, title, postId, onSaveSuccess }: MdxEditorProps) {
-  const [activeTab, setActiveTab] = useState<EditorTab>('edit');
-  const [previewContent, setPreviewContent] = useState(value);
-  
-  const { saveStatus, handleSave } = useAutoSave(title, postId, onSaveSuccess);
-  
-  const debouncedSave = useDebounce(async (content: string) => {
-    await handleSave(content);
-  }, 1000);
+/**
+ * MDX editor with edit/preview tabs. Render + dispatch only: state
+ * lives in the dumb editor reducer (owned by PostForm), autosave
+ * policy in services/editor-service.ts. The debounce hook is a dumb
+ * timer; the delay comes from the service. Preview renders the same
+ * content being edited (the old duplicate previewContent state was
+ * always kept in sync with value, so it is gone).
+ */
+export function MdxEditor({
+  state,
+  dispatch,
+  onContentChange,
+  onSaveSuccess,
+}: MdxEditorProps) {
+  const debouncedAutosave = useDebounce((content: string) => {
+    editorService.autosave(
+      { title: state.title, content, id: state.id },
+      (status) => dispatch(setSaveStatus(status)),
+      (id, isNew) => onSaveSuccess?.(id, isNew)
+    );
+  }, editorService.AUTOSAVE_DELAY_MS);
 
-  React.useEffect(() => {
-    setPreviewContent(value);
-  }, [value]);
+  const handleEditorChange = useCallback(
+    (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+      onContentChange(e.target.value);
+      debouncedAutosave(e.target.value);
+    },
+    [onContentChange, debouncedAutosave]
+  );
 
-  const handleEditorChange = useCallback((e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    const newValue = e.target.value;
-    setPreviewContent(newValue);
-    onChange(newValue);
-    debouncedSave(newValue);
-  }, [onChange, debouncedSave]);
-
-  const handleTabChange = useCallback((tab: EditorTab) => {
-    setActiveTab(tab);
-  }, []);
+  const handleTabChange = useCallback(
+    (tab: EditorTab) => {
+      dispatch(setActiveTab(tab));
+    },
+    [dispatch]
+  );
 
   return (
     <div className="flex flex-col h-full">
-      
       <div className="flex-1 overflow-auto">
-        <EditorContent 
-          activeTab={activeTab} 
-          value={value} 
-          onChange={handleEditorChange} 
-          previewContent={previewContent}
+        <EditorContent
+          activeTab={state.activeTab}
+          value={state.content}
+          onChange={handleEditorChange}
+          previewContent={state.content}
         />
       </div>
 
       <div className="flex items-center justify-between mb-4">
-        <EditorTabs activeTab={activeTab} onTabChange={handleTabChange} />
-        <StatusIndicator status={saveStatus} />
+        <EditorTabs activeTab={state.activeTab} onTabChange={handleTabChange} />
+        <StatusIndicator status={state.saveStatus} />
       </div>
     </div>
   );

@@ -1,71 +1,50 @@
 'use client';
 
-import React, { useEffect } from 'react';
-import { CustomMDX } from 'app/components/mdx'
+import React, { useEffect, useReducer } from 'react';
+import * as previewService from 'services/preview-service';
+import { setPreview } from 'state/markdown-preview/actions';
+import {
+  initialMarkdownPreviewState,
+  markdownPreviewReducer,
+} from 'state/markdown-preview/reducer';
 
 interface MarkdownRendererProps {
   content: string;
 }
 
-  /**
-   * A React component that renders a markdown string using `next-mdx-remote` on the client.
-   *
-   * This component takes a single prop, `content`, which is a markdown string.
-   * It renders the markdown as HTML, with math support using KaTeX.
-   *
-   * The component also handles errors when rendering the markdown,
-   * and displays a loading message while the markdown is being rendered.
-   *
-   * The component uses the `CustomMDX` function from the `app/components/mdx` module
-   * to render the markdown with custom components and math support.
-   *
-   * @param {string} content - The markdown string to render.
-   * @return {React.ReactElement} The rendered markdown as HTML.
-   */
+/**
+ * Renders a markdown string as HTML with KaTeX math support.
+ * Render + dispatch only: compilation and error decisions live in
+ * services/preview-service.ts; state in the dumb markdown-preview
+ * reducer. The isMounted guard is lifecycle wiring, not logic.
+ */
 export function MarkdownRenderer({ content }: MarkdownRendererProps) {
-  const [renderedContent, setRenderedContent] = React.useState<React.ReactNode>(null);
-  const [isLoading, setIsLoading] = React.useState(true);
-  const [error, setError] = React.useState<string | null>(null);
+  const [state, dispatch] = useReducer(
+    markdownPreviewReducer,
+    initialMarkdownPreviewState
+  );
 
   useEffect(() => {
     let isMounted = true;
 
-    const compileContent = async () => {
-      try {
-        const compiledContent = await CustomMDX(content);
-        if (isMounted) {
-          setRenderedContent(compiledContent);
-          setError(null);
-        }
-      } catch (err) {
-        handleCompileError(err, isMounted);
-      } finally {
-        if (isMounted) setIsLoading(false);
+    previewService.renderPreview(content).then((preview) => {
+      if (isMounted) {
+        dispatch(setPreview(preview));
       }
-    };
-
-    compileContent();
+    });
 
     return () => {
       isMounted = false;
     };
   }, [content]);
 
-  const handleCompileError = (err: any, isMounted: boolean) => {
-    console.error('Error rendering markdown:', err);
-    if (isMounted) {
-      setError('Failed to render markdown preview');
-      setRenderedContent(<div className="text-error">Error rendering markdown preview</div>);
-    }
-  };
-
-  if (isLoading) {
+  if (state.isLoading) {
     return <div className="text-subtle">Loading...</div>;
   }
 
-  if (error) {
-    return <div className="text-error">{error}</div>;
+  if (state.error) {
+    return <div className="text-error">{state.error}</div>;
   }
 
-  return renderedContent;
+  return state.renderedContent;
 }

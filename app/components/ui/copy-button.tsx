@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from 'react';
+import { notifyError } from 'external/toast';
 
 interface CopyButtonProps {
     textToCopy: string;
@@ -11,11 +12,12 @@ const handleCopy = async (textToCopy: string, setCopied: React.Dispatch<React.Se
         await navigator.clipboard.writeText(textToCopy);
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
-    } catch (error) {
-        console.error('Copy failed', error);
+    } catch {
+        notifyError('Copy failed');
     }
 };
 
+// Single boolean stays useState — too trivial for state/ actions+reducer.
 const CopyButton: React.FC<CopyButtonProps> = ({ textToCopy }) => {
     const [copied, setCopied] = useState(false);
 
