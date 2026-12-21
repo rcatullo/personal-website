@@ -27,6 +27,12 @@
       ],
       "theme/*": [
         "theme/*"
+      ],
+      "models/*": [
+        "models/*"
+      ],
+      "services/*": [
+        "services/*"
       ]
     },
     "incremental": true,

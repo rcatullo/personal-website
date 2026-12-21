@@ -34,7 +34,7 @@ export default function Posts({ params }: { params: any[] }) {
         try {
           // Drafts come through the admin-authenticated API route, not
           // directly from the database.
-          const res = await fetch('/api/posts?drafts=true');
+          const res = await fetch('/api/posts?published=false');
           if (!res.ok) throw new Error(`Failed to fetch drafts: ${res.status}`);
           const { data: drafts } = await res.json();
           setDrafts(drafts);

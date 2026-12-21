@@ -1,7 +1,7 @@
 import { createOgImage } from 'external/og-image'
 import { OG_LIMIT, checkRateLimit, clientIp } from 'external/rate-limit'
 import { themeColors } from 'theme/colors'
-import { MAX_TITLE_LENGTH } from 'app/utils/validation'
+import { MAX_TITLE_LENGTH } from 'services/post-service'
 
 export function GET(request: Request) {
   // Image generation is comparatively expensive; cap per-IP rate and

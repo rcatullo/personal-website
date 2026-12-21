@@ -1,6 +1,6 @@
 import NewPostButton from "app/components/ui/new-post-button"
 import Posts from 'app/components/posts'
-import { getPosts } from 'app/utils/db/get-utils'
+import { listPublishedPosts } from 'services/post-service'
 
 export const metadata = {
   title: 'The Stacks',
@@ -9,7 +9,7 @@ export const metadata = {
 
 export const revalidate = 0;
 export default async function Page() {
-  const posts = await getPosts();
+  const posts = await listPublishedPosts();
 
   if (!posts || posts.length === 0) {
     return <p className="text-muted dark:text-muted-on-dark">No posts found.</p>

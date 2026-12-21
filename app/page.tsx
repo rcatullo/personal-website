@@ -1,6 +1,6 @@
 import fs from 'fs/promises'
 import Posts from 'app/components/posts'
-import { getPosts } from 'app/utils/db/get-utils';
+import { listPublishedPosts } from 'services/post-service';
 import { CustomMDX } from 'app/components/mdx';
 
 export const revalidate = 0;
@@ -18,7 +18,7 @@ export default async function Page() {
     renderedBio = '';
   }
   try {
-    posts = await getPosts();
+    posts = await listPublishedPosts();
   } catch (err) {
     console.error(err);
     posts = [];

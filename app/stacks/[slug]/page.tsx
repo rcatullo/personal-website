@@ -1,4 +1,4 @@
-import { getPostBySlug, getContentById, getPosts } from 'app/utils/db/get-utils'
+import { listPublishedPosts, readPublishedPostBySlug } from 'services/post-service'
 import { formatDate } from 'app/utils/utils'
 import { baseUrl } from 'app/sitemap'
 import { CustomMDX } from 'app/components/mdx'
@@ -8,7 +8,7 @@ import { headers } from 'next/headers'
 // Generate static params at build time
 export async function generateStaticParams() {
   try {
-    const posts = await getPosts()
+    const posts = await listPublishedPosts()
     return posts.map(({ slug }) => ({ slug }))
   } catch {
     return []
@@ -16,7 +16,7 @@ export async function generateStaticParams() {
 }
 
 /*export async function generateMetadata({ params }) {
-  const post = await getPostBySlug(params.slug)
+  const post = await readPublishedPostBySlug(params.slug)
   if (!post) {
     notFound()
   }
@@ -54,8 +54,8 @@ export default async function Page({ params }) {
   let mdx;
   let renderedMdx;
   try {
-    post = await getPostBySlug(slug);
-    mdx = await getContentById(post.id);
+    post = await readPublishedPostBySlug(slug);
+    mdx = post.content;
     renderedMdx = await CustomMDX(mdx);
   } catch (err) {
     console.error(err);

@@ -1,40 +1,39 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { isAdminRequest, requireAdmin } from 'app/utils/auth';
-import { getContentById, getDrafts, getPostById, getPosts } from 'app/utils/db/get-utils';
-import { insertContent, insertPost } from 'app/utils/db/post-utils';
-import { updatePost, updateContent } from 'app/utils/db/put-utils';
-import { deletePost } from 'app/utils/db/delete-utils';
-import { Post, fullPost } from 'app/utils/db/types';
 import {
-  MAX_BODY_BYTES,
-  ValidationError,
-  validateId,
-  validatePostInput,
-} from 'app/utils/validation';
+  createPost,
+  listPosts,
+  readPost,
+  removePost,
+  updatePost,
+} from 'services/post-service';
+import { ServiceError, ValidationError } from 'services/errors';
 import { MUTATION_LIMIT, checkRateLimit, clientIp } from 'external/rate-limit';
 
-// Middleware excludes /api routes, so every handler here verifies the
-// signed-in admin itself (see app/utils/auth.ts). Published posts stay
-// publicly readable; creating/editing/deleting and reading drafts do not.
+// CRUD only: POST create, PUT update, DELETE remove, GET list-or-one.
+// This route is transport: rate-limit guard, body size cap + JSON
+// parse, one service call, result/error mapped to a status code. All
+// business logic (validation, auth, draft visibility, sorting) lives
+// in services/post-service.ts.
 //
 // Error responses never echo raw database/internal error messages:
-// validation failures return their (safe) message with 400, everything
-// else is logged server-side and answered with a generic error.
+// typed service errors return their (safe) message and status,
+// everything else is logged server-side and answered generically.
+
+/** Hard cap on the raw JSON request body, checked before parsing. */
+const MAX_BODY_BYTES = 256 * 1024;
 
 function errorResponse(error: unknown, context: string): NextResponse {
-  if (error instanceof ValidationError) {
+  if (error instanceof ServiceError) {
     return NextResponse.json(
       { success: false, error: error.message },
-      { status: 400 }
+      { status: error.status }
     );
   }
   console.error(context, error);
-  const notFound =
-    error instanceof Error && error.message.includes('not found');
   return NextResponse.json(
-    { success: false, error: notFound ? 'Post not found' : 'Internal server error' },
-    { status: notFound ? 404 : 500 }
+    { success: false, error: 'Internal server error' },
+    { status: 500 }
   );
 }
 
@@ -76,21 +75,9 @@ async function readJsonBody(req: NextRequest): Promise<unknown> {
 export async function POST(req: NextRequest) {
   const limited = rateLimited(req);
   if (limited) return limited;
-  const unauthorized = await requireAdmin(req);
-  if (unauthorized) return unauthorized;
-
   try {
-    const { title, content, published } = validatePostInput(
-      await readJsonBody(req)
-    );
-    const post: Post = await fullPost({ partial: { title, published } });
-    const data = await insertPost(post);
-    await insertContent(data.id, content);
-
-    return NextResponse.json(
-      { success: true, data },
-      { status: 201 }
-    );
+    const data = await createPost(req, await readJsonBody(req));
+    return NextResponse.json({ success: true, data }, { status: 201 });
   } catch (error) {
     return errorResponse(error, 'Error creating post:');
   }
@@ -99,22 +86,9 @@ export async function POST(req: NextRequest) {
 export async function PUT(req: NextRequest) {
   const limited = rateLimited(req);
   if (limited) return limited;
-  const unauthorized = await requireAdmin(req);
-  if (unauthorized) return unauthorized;
-
   try {
-    const { id, title, content, published } = validatePostInput(
-      await readJsonBody(req),
-      { requireId: true }
-    );
-    const update: Post = await fullPost({ partial: { id, title, published } });
-    const data = await updatePost(update);
-    await updateContent(id as number, content);
-
-    return NextResponse.json(
-      { success: true, data },
-      { status: 200 }
-    );
+    const data = await updatePost(req, await readJsonBody(req));
+    return NextResponse.json({ success: true, data }, { status: 200 });
   } catch (error) {
     return errorResponse(error, 'Error updating post:');
   }
@@ -123,23 +97,9 @@ export async function PUT(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
   const limited = rateLimited(req);
   if (limited) return limited;
-  const unauthorized = await requireAdmin(req);
-  if (unauthorized) return unauthorized;
-
   try {
-    const body = await readJsonBody(req);
-    const id = validateId(
-      typeof body === 'object' && body !== null
-        ? (body as Record<string, unknown>).id
-        : undefined
-    );
-
-    await deletePost(id);
-
-    return NextResponse.json(
-      { success: true },
-      { status: 200 }
-    );
+    await removePost(req, await readJsonBody(req));
+    return NextResponse.json({ success: true }, { status: 200 });
   } catch (error) {
     return errorResponse(error, 'Error deleting post:');
   }
@@ -148,57 +108,10 @@ export async function DELETE(req: NextRequest) {
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
-
-    // Draft listing for the signed-in admin (previously fetched client-side
-    // with the anon key, which exposed drafts to anyone).
-    if (searchParams.get('drafts') === 'true') {
-      const unauthorized = await requireAdmin(req);
-      if (unauthorized) return unauthorized;
-
-      const drafts = await getDrafts();
-      return NextResponse.json(
-        { success: true, data: drafts },
-        { status: 200 }
-      );
-    }
-
-    if (!searchParams.has('id')) {
-      // Public list of published posts (used by the client-side Posts
-      // component, which can no longer query the database directly).
-      const posts = await getPosts();
-      return NextResponse.json(
-        { success: true, data: posts },
-        { status: 200 }
-      );
-    }
-
-    const id = validateId(Number(searchParams.get('id')));
-
-    let post: Post;
-    try {
-      post = await getPostById(id);
-    } catch {
-      return NextResponse.json(
-        { success: false, error: 'Post not found' },
-        { status: 404 }
-      );
-    }
-
-    // Unpublished posts are admin-only. Return 404 (not 401) so the
-    // response doesn't confirm that a draft with this ID exists.
-    if (!post.published && !(await isAdminRequest(req))) {
-      return NextResponse.json(
-        { success: false, error: 'Post not found' },
-        { status: 404 }
-      );
-    }
-
-    const content = await getContentById(id);
-
-    return NextResponse.json(
-      { success: true, data: { ...post, content } },
-      { status: 200 }
-    );
+    const data = searchParams.has('id')
+      ? await readPost(req, searchParams.get('id'))
+      : await listPosts(req, searchParams.get('published'));
+    return NextResponse.json({ success: true, data }, { status: 200 });
   } catch (error) {
     return errorResponse(error, 'Error fetching post:');
   }
