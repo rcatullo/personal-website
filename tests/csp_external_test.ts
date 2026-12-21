@@ -28,10 +28,10 @@ describe('getInlineScriptHashes', () => {
 })
 
 describe('buildHashContentSecurityPolicy', () => {
-  it('should build a strict policy without unsafe-inline scripts', () => {
+  it('should allow self-hosted chunks and hashed inline scripts without strict-dynamic or unsafe-inline', () => {
     const csp = buildHashContentSecurityPolicy('<script>run()</script>')
     expect(csp).toContain("script-src 'self' 'sha256-")
-    expect(csp).toContain("'strict-dynamic'")
+    expect(csp).not.toContain("'strict-dynamic'")
     expect(csp).not.toContain("script-src 'self' 'unsafe-inline'")
   })
 })
