@@ -18,6 +18,7 @@ const backup = {
   tables: {
     posts: [{ id: 1, title: 'Hello', slug: 'hello', published: true }],
     post_redirects: [{ id: 2, old_slug: 'hi', post_id: 1 }],
+    contact_messages: [{ id: 3, name: 'A', email: 'a@example.com', message: 'hi' }],
     schema_migrations: [{ id: '1797826218.sql' }],
   },
 };
@@ -53,6 +54,7 @@ describe('getBackup', () => {
     expect(Object.keys(exported.tables)).toEqual([
       'posts',
       'post_redirects',
+      'contact_messages',
       'schema_migrations',
     ]);
     expect(JSON.stringify(exported)).not.toContain('postgres');
@@ -93,6 +95,7 @@ describe('buildRestorePlan', () => {
     expect(buildRestorePlan(backup)).toEqual([
       { table: 'posts', rows: 1 },
       { table: 'post_redirects', rows: 1 },
+      { table: 'contact_messages', rows: 1 },
       { table: 'schema_migrations', rows: 1 },
     ]);
   });
@@ -131,8 +134,8 @@ describe('updateFromBackup', () => {
     };
     const outcome = await updateFromBackup(sql, backup, true);
     expect(outcome.applied).toBe(true);
-    expect(queries.filter((text) => text.startsWith('INSERT'))).toHaveLength(3);
-    expect(queries.filter((text) => text.includes('setval'))).toHaveLength(2);
+    expect(queries.filter((text) => text.startsWith('INSERT'))).toHaveLength(4);
+    expect(queries.filter((text) => text.includes('setval'))).toHaveLength(3);
   });
 });
 

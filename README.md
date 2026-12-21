@@ -35,7 +35,7 @@ MIT Licensed.
 
 ## Backup and restore
 
-Export a JSON backup of `posts`, `post_redirects`, and `schema_migrations`
+Export a JSON backup of `posts`, `post_redirects`, `contact_messages`, and `schema_migrations`
 (allowlisted tables and columns only, no credentials in the output):
 
 ```sh
