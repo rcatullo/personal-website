@@ -14,6 +14,7 @@ const TABLES = {
     'version',
     'slug_manual',
   ],
+  contact_messages: ['id', 'name', 'email', 'message', 'created_at'],
   post_redirects: ['id', 'old_slug', 'post_id', 'created_at'],
 } as const;
 

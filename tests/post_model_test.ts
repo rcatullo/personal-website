@@ -434,6 +434,36 @@ describe('getRssFeed', () => {
   });
 });
 
+describe('createContactMessage', () => {
+  it('should store the message and list it for the admin newest first', async () => {
+    const { createContactMessage, listContactMessages } = await import(
+      'services/contact_service'
+    );
+    await createContactMessage({
+      name: 'Ada',
+      email: 'ada@example.com',
+      message: 'Hello there',
+    });
+    await createContactMessage({
+      name: 'Grace',
+      email: 'grace@example.com',
+      message: 'Second message',
+    });
+    const messages = await listContactMessages('admin@example.com');
+    expect(messages.length).toBeGreaterThanOrEqual(2);
+    expect(messages[0].created_at >= messages[1].created_at).toBe(true);
+    expect(messages.some((m) => m.message === 'Hello there')).toBe(true);
+  });
+
+  it('should reject listing for non-admins', async () => {
+    const { listContactMessages } = await import('services/contact_service');
+    await expect(listContactMessages('ada@example.com')).rejects.toThrow(
+      'Unauthorized'
+    );
+    await expect(listContactMessages(null)).rejects.toThrow('Unauthorized');
+  });
+});
+
 describe('slug lifecycle', () => {
   it('should follow title edits while a draft slug is not manual', async () => {
     const req = await buildAdminRequest();
