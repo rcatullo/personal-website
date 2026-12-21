@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   checkIsRecord,
+  checkIsUniqueViolation,
   convertPostToSummary,
   validateId,
   validatePostInput,
+  validateSlug,
 } from 'services/post_service';
-import { ValidationError } from 'services/service_errors';
+import { ConflictError, ValidationError } from 'services/service_errors';
 import { formatDate } from 'app/utils/date_util';
 import { slugify } from 'app/utils/slugify_util';
 import {
@@ -331,5 +333,54 @@ describe('formatDate', () => {
 
   it('should say Today for the current date', () => {
     expect(formatDate(new Date().toISOString(), true)).toContain('(Today)');
+  });
+});
+
+describe('validateSlug', () => {
+  it('should return a well-formed slug', () => {
+    expect(validateSlug('hello-world-2')).toBe('hello-world-2');
+  });
+
+  it('should reject empty, underscored and hyphen-edged slugs', () => {
+    expect(() => validateSlug('')).toThrow(ValidationError);
+    expect(() => validateSlug('hello_world')).toThrow(ValidationError);
+    expect(() => validateSlug('-hello')).toThrow(ValidationError);
+    expect(() => validateSlug('hello-')).toThrow(ValidationError);
+    expect(() => validateSlug('a'.repeat(201))).toThrow(ValidationError);
+  });
+});
+
+describe('checkIsUniqueViolation', () => {
+  it('should detect postgres unique violations by code and message', () => {
+    expect(checkIsUniqueViolation({ code: '23505' })).toBe(true);
+    expect(
+      checkIsUniqueViolation(new Error('duplicate key violates unique constraint "x"'))
+    ).toBe(true);
+  });
+
+  it('should return false for other errors', () => {
+    expect(checkIsUniqueViolation(new Error('boom'))).toBe(false);
+    expect(checkIsUniqueViolation(null)).toBe(false);
+    expect(checkIsUniqueViolation('23505')).toBe(false);
+  });
+});
+
+describe('ConflictError', () => {
+  it('should carry status 409', () => {
+    expect(new ConflictError('taken').status).toBe(409);
+    expect(new ConflictError().message).toBe('Conflict');
+  });
+});
+
+describe('validatePostInput slug', () => {
+  it('should keep a valid explicit slug', () => {
+    expect(
+      validatePostInput({
+        title: 'T',
+        content: 'C',
+        published: true,
+        slug: 'my-slug',
+      })
+    ).toEqual({ title: 'T', content: 'C', published: true, slug: 'my-slug' });
   });
 });
