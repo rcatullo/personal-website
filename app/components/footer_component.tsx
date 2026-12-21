@@ -7,15 +7,6 @@ type FooterItem = {
 }
 
 const footerItems: Record<string, FooterItem> = {
-  'email': {
-    name: 'email',
-    href: 'mailto:rcatullo@stanford.edu',
-  },
-  'resume': {
-    name: 'resume',
-    href: 'https://obnh745pyfptrm8z.public.blob.vercel-storage.com/resume.pdf',
-    download: 'resume.pdf',
-  },
   'github': {
     name: 'github',
     href: 'https://github.com/rcatullo',

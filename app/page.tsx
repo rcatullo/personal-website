@@ -66,14 +66,6 @@ export default async function Page() {
           <Posts params={posts}/>
         )}
       </div>
-      <h2 className="mb-2 text-xl">
-        Contact
-      </h2>
-      <p className="mb-8 text-left">
-        {`Ryan Catullo`} <br />
-        {`e: rcatullo@stanford.edu`} <br />
-        {`p: 540-604-6019`}
-      </p>
     </section>
   )
 }
