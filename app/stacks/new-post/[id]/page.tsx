@@ -7,7 +7,11 @@ export const metadata = {
 
 export const revalidate = 0;
 
-export default async function Page({ params }) {
+export default async function Page({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
   const { id } = await params;
-  return <PostForm params={{id}}/>
+  return <PostForm params={{ id: Number(id) }} />;
 }

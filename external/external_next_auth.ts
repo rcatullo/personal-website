@@ -1,6 +1,5 @@
 
-
-import NextAuth from 'next-auth/next';
+import NextAuth, { getServerSession, type NextAuthOptions } from 'next-auth';
 import GoogleProvider from 'next-auth/providers/google';
 import {
   getAdminEmail,
@@ -9,7 +8,7 @@ import {
   getNextAuthSecret,
 } from './external_config';
 
-export const authHandler = NextAuth({
+export const authOptions: NextAuthOptions = {
   providers: [
     GoogleProvider({
       clientId: getGoogleClientId() as string,
@@ -28,4 +27,11 @@ export const authHandler = NextAuth({
       return profile?.email === getAdminEmail();
     },
   },
-});
+};
+
+export const authHandler = NextAuth(authOptions);
+
+export async function getSessionEmail(): Promise<string | null> {
+  const session = await getServerSession(authOptions);
+  return (session?.user as { email?: string } | undefined)?.email ?? null;
+}
