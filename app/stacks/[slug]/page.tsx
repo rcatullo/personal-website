@@ -6,12 +6,14 @@ import Actions from 'app/components/drafting/drafting_actions'
 import { notFound } from 'next/navigation'
 import { NotFoundError } from 'services/service_errors'
 import { buildPostMetadata } from 'services/post_metadata_service'
+import { writeError } from 'external/external_logger'
 
 export async function generateStaticParams() {
   try {
     const posts = await listPublishedPosts()
     return posts.map(({ slug }) => ({ slug }))
-  } catch {
+  } catch (err) {
+    writeError('generate_static_params_failed', err)
     return []
   }
 }
@@ -45,6 +47,7 @@ export default async function Page({ params }) {
     if (err instanceof NotFoundError) {
       notFound();
     }
+    writeError('post_page_load_failed', err, { slug });
     throw err;
   }
 

@@ -2,6 +2,7 @@ import fs from 'fs/promises'
 import Posts from 'app/components/posts_component'
 import { listPublishedPosts } from 'services/post_service';
 import { CustomMDX } from 'app/components/mdx_component';
+import { writeError } from 'external/external_logger';
 
 export const metadata = {
   title: { absolute: 'Ryan Catullo' },
@@ -30,17 +31,19 @@ export default async function Page() {
   let bio = await fs.readFile(bioPath, 'utf-8');
   let renderedBio;
   let posts;
+  let postsUnavailable = false;
   try {
     renderedBio = await CustomMDX(bio);
   } catch (err) {
-    console.error(err);
+    writeError('home_bio_render_failed', err);
     renderedBio = '';
   }
   try {
     posts = await listPublishedPosts();
   } catch (err) {
-    console.error(err);
+    writeError('home_posts_load_failed', err);
     posts = [];
+    postsUnavailable = true;
   }
 
     return (
@@ -55,7 +58,13 @@ export default async function Page() {
         { renderedBio }
       </article>
       <div className="my-8">
-        <Posts params={posts}/>
+        {postsUnavailable ? (
+          <p className="text-muted dark:text-muted-on-dark">
+            Posts are temporarily unavailable.
+          </p>
+        ) : (
+          <Posts params={posts}/>
+        )}
       </div>
       <h2 className="mb-2 text-xl">
         Contact
