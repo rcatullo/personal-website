@@ -38,7 +38,7 @@ export function createInitialPostsList(posts: PostListItem[]): PostsListState {
 }
 
 export async function fetchPosts(query: string): Promise<PostListItem[]> {
-  const res = await fetch(`/api/posts${query}`);
+  const res = await fetch(`${window.location.origin}/api/posts${query}`);
   if (!res.ok) {
     throw new Error(`Failed to fetch posts: ${res.status}`);
   }

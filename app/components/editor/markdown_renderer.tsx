@@ -2,6 +2,7 @@
 
 import React, { useEffect, useReducer } from 'react';
 import * as previewService from 'services/preview_service';
+import { CustomMDX } from 'app/components/mdx_component';
 import { setPreview } from 'state/preview_state_actions';
 import {
   initialMarkdownPreviewState,
@@ -21,7 +22,7 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
   useEffect(() => {
     let isMounted = true;
 
-    previewService.renderPreview(content).then((preview) => {
+    previewService.renderPreview(content, CustomMDX).then((preview) => {
       if (isMounted) {
         dispatch(setPreview(preview));
       }
