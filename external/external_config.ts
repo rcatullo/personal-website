@@ -23,3 +23,7 @@ export function getGoogleClientId(): string | undefined {
 export function getGoogleClientSecret(): string | undefined {
   return process.env.GOOGLE_CLIENT_SECRET;
 }
+
+export function getSentryDsn(): string | undefined {
+  return process.env.SENTRY_DSN || process.env.NEXT_PUBLIC_SENTRY_DSN;
+}

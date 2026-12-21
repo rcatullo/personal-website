@@ -1,16 +1,22 @@
 import { MUTATION_LIMIT, checkRateLimit, getClientIp } from 'external/external_rate_limit';
 import { NextResponse } from 'next/server';
 import { revalidatePaths } from 'external/external_cache';
+import { writeError, writeLog } from 'external/external_logger';
 const MAX_BODY_BYTES = 256 * 1024;
 
 export function buildErrorResponse(error: unknown, context: string): NextResponse {
   if (error instanceof ServiceError) {
+    writeLog(error.status >= 500 ? 'error' : 'warn', 'service_error', {
+      context,
+      status: error.status,
+      errorName: error.name,
+    });
     return NextResponse.json(
       { success: false, error: error.message },
       { status: error.status }
     );
   }
-  console.error(context, error);
+  writeError('unhandled_service_error', error, { context });
   return NextResponse.json(
     { success: false, error: 'Internal server error' },
     { status: 500 }

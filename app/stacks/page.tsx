@@ -1,6 +1,7 @@
 import NewPostButton from "app/components/ui/ui_new_post_button"
 import Posts from 'app/components/posts_component'
 import { listPublishedPosts } from 'services/post_service'
+import { writeError } from 'external/external_logger'
 
 export const metadata = {
   title: 'The Stacks',
@@ -24,11 +25,24 @@ export const metadata = {
 export const revalidate = 3600;
 export default async function Page() {
   let posts;
+  let postsUnavailable = false;
   try {
     posts = await listPublishedPosts();
   } catch (err) {
-    console.error(err);
+    writeError('stacks_posts_load_failed', err);
     posts = [];
+    postsUnavailable = true;
+  }
+
+  if (postsUnavailable) {
+    return (
+      <section>
+        <h1 className="font-semibold text-2xl mb-1 tracking-tighter">The Stacks</h1>
+        <p className="text-muted dark:text-muted-on-dark">
+          Posts are temporarily unavailable.
+        </p>
+      </section>
+    )
   }
 
   if (!posts || posts.length === 0) {

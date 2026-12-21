@@ -71,6 +71,10 @@ export function buildWhereClause(
   return { text, values: columns.map((column) => criteria[column]) };
 }
 
+export async function checkConnection(): Promise<void> {
+  await getSqlClient().query('SELECT 1');
+}
+
 export async function add(table: Table, row: Row): Promise<Row> {
   const columns = Object.keys(row);
   validateColumns(table, columns);

@@ -57,3 +57,5 @@ export function getClientIp(req: Request): string {
 export const MUTATION_LIMIT = { limit: 30, windowMs: 60_000 };
 
 export const OG_LIMIT = { limit: 60, windowMs: 60_000 };
+
+export const HEALTH_LIMIT = { limit: 60, windowMs: 60_000 };

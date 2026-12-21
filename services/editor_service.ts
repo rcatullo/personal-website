@@ -1,4 +1,5 @@
 import { notifyError } from 'external/external_toast';
+import { writeError } from 'external/external_logger';
 import type { SaveStatus } from 'state/editor_state_actions';
 
 export const AUTOSAVE_DELAY_MS = 1000;
@@ -48,7 +49,8 @@ export async function loadDraft(
       title: data.title ? data.title : '',
       content: data.content ? data.content : '',
     };
-  } catch {
+  } catch (error) {
+    writeError('draft_load_failed', error);
     notifyError('Failed to load draft');
     return null;
   }
@@ -62,7 +64,8 @@ export async function saveDraft(
   }
   try {
     return await writePost(post, false);
-  } catch {
+  } catch (error) {
+    writeError('draft_save_failed', error);
     notifyError('Failed to save draft');
     return undefined;
   }
@@ -76,7 +79,8 @@ export async function publishPost(post: EditorPost): Promise<boolean> {
   try {
     await writePost(post, true);
     return true;
-  } catch {
+  } catch (error) {
+    writeError('post_publish_failed', error);
     notifyError('Failed to publish post');
     return false;
   }
@@ -97,7 +101,8 @@ export async function unpublishPost(id: number): Promise<boolean> {
       false
     );
     return true;
-  } catch {
+  } catch (error) {
+    writeError('post_unpublish_failed', error);
     notifyError('Failed to convert post to draft');
     return false;
   }
@@ -114,7 +119,8 @@ export async function removePost(id: number): Promise<boolean> {
       throw new Error(`Request failed: ${res.status}`);
     }
     return true;
-  } catch {
+  } catch (error) {
+    writeError('post_delete_failed', error);
     notifyError('Failed to delete post');
     return false;
   }

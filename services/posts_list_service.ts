@@ -1,4 +1,5 @@
 import { notifyError } from 'external/external_toast';
+import { writeError } from 'external/external_logger';
 import type { PostsListState } from 'state/posts_list_state_actions';
 
 export interface PostListItem {
@@ -52,7 +53,8 @@ export async function loadPostsList(
   let posts: PostListItem[] = [];
   try {
     posts = await fetchPosts('');
-  } catch {
+  } catch (error) {
+    writeError('posts_list_load_failed', error);
     notifyError('Failed to load posts');
     posts = [];
   }
@@ -61,7 +63,8 @@ export async function loadPostsList(
   if (isSignedIn) {
     try {
       drafts = await fetchPosts('?published=false');
-    } catch {
+    } catch (error) {
+      writeError('drafts_list_load_failed', error);
       notifyError('Failed to load drafts');
       drafts = [];
     }

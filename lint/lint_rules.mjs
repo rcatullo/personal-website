@@ -11,6 +11,7 @@ export const verbs = [
 
 export const exemptFileNames = new Set([
   'page.tsx', 'layout.tsx', 'route.ts', 'route.tsx', 'not-found.tsx',
+  'error.tsx', 'global-error.tsx',
   'robots.ts', 'sitemap.ts', 'middleware.ts', 'global_styles.css',
   'next-env.d.ts', 'next.config.js', 'postcss.config.js',
   'tailwind.config.js', 'eslint.config.mjs', 'vitest.config.mts',

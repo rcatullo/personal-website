@@ -20,7 +20,7 @@ export default defineConfig({
           name: 'jsdom',
           environment: 'jsdom',
           include: ['tests/**/*_test.ts'],
-          exclude: ['tests/post_model_test.ts'],
+          exclude: ['tests/post_model_test.ts', 'tests/logger_health_test.ts'],
         },
       },
       {
@@ -28,7 +28,7 @@ export default defineConfig({
         test: {
           name: 'node',
           environment: 'node',
-          include: ['tests/post_model_test.ts'],
+          include: ['tests/post_model_test.ts', 'tests/logger_health_test.ts'],
         },
       },
     ],
@@ -41,6 +41,7 @@ export default defineConfig({
         'state/**/*.ts',
         'app/utils/**/*.ts',
         'lint/**/*.mjs',
+        'external/external_logger.ts',
       ],
       thresholds: {
         lines: 90,
