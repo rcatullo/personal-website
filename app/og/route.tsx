@@ -1,8 +1,24 @@
 import { ImageResponse } from "@vercel/og"
+import { OG_LIMIT, checkRateLimit, clientIp } from 'app/utils/rate-limit'
+import { MAX_TITLE_LENGTH } from 'app/utils/validation'
 
 export function GET(request: Request) {
+  // Image generation is comparatively expensive; cap per-IP rate and
+  // title length so the endpoint can't be used as a free render farm.
+  const { allowed, retryAfterSeconds } = checkRateLimit(
+    `og:${clientIp(request)}`,
+    OG_LIMIT.limit,
+    OG_LIMIT.windowMs
+  )
+  if (!allowed) {
+    return new Response('Too many requests', {
+      status: 429,
+      headers: { 'Retry-After': String(retryAfterSeconds) },
+    })
+  }
+
   let url = new URL(request.url)
-  let title = url.searchParams.get('title') || 'Ryan Catullo'
+  let title = (url.searchParams.get('title') || 'Ryan Catullo').slice(0, MAX_TITLE_LENGTH)
 
   return new ImageResponse(
     (

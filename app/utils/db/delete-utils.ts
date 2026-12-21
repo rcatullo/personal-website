@@ -1,4 +1,5 @@
 import { sql } from './client'
+import { validateId } from 'app/utils/validation'
 
 // content.id references posts(id) ON DELETE CASCADE (see db/schema.sql),
 // so deleting the post removes its markdown too.
@@ -10,8 +11,6 @@ export async function deletePost(id: number) {
     }
 }
 
-export function validateDeleteRequest(id: number) {
-    if (!id && id !== 0) {
-        throw new Error('Post ID is required');
-    }
+export function validateDeleteRequest(id: unknown): number {
+    return validateId(id);
 }
