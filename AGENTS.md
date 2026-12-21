@@ -148,3 +148,14 @@ existing code, fix the code, not the rule, unless Ryan says otherwise.
   collisions get a numeric suffix instead of failing autosave.
 - Do not delete Ryan's content (posts, in-repo `.mdx` files) without his
   explicit confirmation.
+
+## Backup and restore
+
+- `pnpm backup --out <file>` exports `posts`, `post_redirects`, and
+  `schema_migrations` as JSON through the allowlist in
+  `scripts/export_backup.mjs`; add new tables and columns there when the
+  schema grows. Backups contain drafts: never commit one.
+- `pnpm restore <file>` is a dry run and writes nothing. `--apply` upserts
+  by `id` and resets identity sequences; run `pnpm migrate` first so the
+  target schema is current, and drill restores into a throwaway Neon branch,
+  never straight into production.

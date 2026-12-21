@@ -32,3 +32,31 @@ Lint enforces the codebase patterns (no comments, snake_case domain-prefix filen
 - `db/migrations/` — numbered SQL migrations
 
 MIT Licensed.
+
+## Backup and restore
+
+Export a JSON backup of `posts`, `post_redirects`, and `schema_migrations`
+(allowlisted tables and columns only, no credentials in the output):
+
+```sh
+NEON_DATABASE_URL=... pnpm backup --out backup.json
+```
+
+Restore is a dry run by default and writes nothing; it validates the file
+and prints the row counts it would restore:
+
+```sh
+pnpm restore backup.json
+```
+
+Apply only against the intended database, after `pnpm migrate` has brought
+its schema current. Restore upserts by `id`, so re-running it is idempotent,
+and it resets identity sequences afterwards:
+
+```sh
+NEON_DATABASE_URL=... pnpm restore backup.json --apply
+```
+
+Drill: export from production, restore with `--apply` into a throwaway Neon
+branch, then check post and redirect counts and open a restored post before
+trusting the backup. Never commit a backup file; posts include drafts.
