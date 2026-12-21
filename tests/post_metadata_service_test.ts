@@ -13,6 +13,7 @@ const post: PostDetail = {
   published_at: '2025-09-03T00:00:00.000Z',
   created_at: '2025-09-01T00:00:00.000Z',
   updated_at: '2025-09-04T00:00:00.000Z',
+  version: 2,
   content: '# Heading\n\nFirst *paragraph* with a [link](https://example.com) and $x^2$ math.\n\nSecond paragraph.',
 };
 

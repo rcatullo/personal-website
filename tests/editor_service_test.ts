@@ -15,6 +15,7 @@ const origin = 'http://localhost:3000';
 
 afterEach(() => {
   nock.cleanAll();
+  window.localStorage.clear();
 });
 
 describe('writePost', () => {
@@ -26,8 +27,8 @@ describe('writePost', () => {
         published: false,
       })
       .reply(201, { success: true, data: { id: 42 } });
-    const id = await writePost({ title: 'Hello', content: 'Body' }, false);
-    expect(id).toBe(42);
+    const result = await writePost({ title: 'Hello', content: 'Body' }, false);
+    expect(result.id).toBe(42);
     expect(scope.isDone()).toBe(true);
   });
 
@@ -40,8 +41,8 @@ describe('writePost', () => {
         published: true,
       })
       .reply(200, { success: true, data: { id: 7 } });
-    const id = await writePost({ title: 'Hello', content: 'Body', id: 7 }, true);
-    expect(id).toBe(7);
+    const result = await writePost({ title: 'Hello', content: 'Body', id: 7 }, true);
+    expect(result.id).toBe(7);
     expect(scope.isDone()).toBe(true);
   });
 
@@ -54,11 +55,11 @@ describe('writePost', () => {
         published: false,
       })
       .reply(200, { success: true, data: { id: 116 } });
-    const id = await writePost(
+    const result = await writePost(
       { title: 'Hello', content: 'Body', id: '116' as unknown as number },
       false
     );
-    expect(id).toBe(116);
+    expect(result.id).toBe(116);
     expect(scope.isDone()).toBe(true);
   });
 
@@ -101,6 +102,8 @@ describe('loadDraft', () => {
       kind: 'loaded',
       title: 'T',
       content: 'C',
+      version: 1,
+      updated_at: '',
     });
   });
 
@@ -125,7 +128,7 @@ describe('saveDraft', () => {
     nock(origin)
       .post('/api/posts', { title: 'T', content: 'C', published: false })
       .reply(201, { success: true, data: { id: 9 } });
-    expect(await saveDraft({ title: 'T', content: 'C' })).toBe(9);
+    expect((await saveDraft({ title: 'T', content: 'C' }) as { id: number }).id).toBe(9);
   });
 
   it('should return undefined when saving fails', async () => {
@@ -172,7 +175,7 @@ describe('unpublishPost', () => {
       .query({ id: '7' })
       .reply(200, { success: true, data: { title: 'T', content: 'C' } });
     const scope = nock(origin)
-      .put('/api/posts', { title: 'T', content: 'C', id: 7, published: false })
+      .put('/api/posts', { title: 'T', content: 'C', id: 7, published: false, expected_version: 1 })
       .reply(200, { success: true, data: { id: 7 } });
     expect(await unpublishPost(7)).toBe(true);
     expect(scope.isDone()).toBe(true);
@@ -223,7 +226,7 @@ describe('handleDraftButton', () => {
       .reply(201, { success: true, data: { id: 9 } });
     expect(
       await handleDraftButton({ title: 'T', content: 'C', draft: true })
-    ).toEqual({ kind: 'saved', id: 9 });
+    ).toEqual({ kind: 'saved', id: 9, version: 1 });
   });
 
   it('should unpublish when the post is published', async () => {
@@ -267,14 +270,14 @@ describe('autosave', () => {
       .post('/api/posts')
       .reply(201, { success: true, data: { id: 11 } });
     const statuses: string[] = [];
-    const saved: Array<[number, boolean]> = [];
+    const saved: Array<[number, boolean, number]> = [];
     await autosave(
       { title: 'T', content: 'C' },
       (status) => statuses.push(status),
-      (id, isNew) => saved.push([id, isNew])
+      (id, isNew, version) => saved.push([id, isNew, version])
     );
     expect(statuses).toEqual(['saving', 'saved']);
-    expect(saved).toEqual([[11, true]]);
+    expect(saved).toEqual([[11, true, 1]]);
   });
 
   it('should report error and missing when the draft was deleted', async () => {
@@ -302,5 +305,181 @@ describe('autosave', () => {
       () => undefined
     );
     expect(statuses).toEqual(['saving', 'error']);
+  });
+});
+
+import {
+  buildBackupKey,
+  checkBackupIsNewer,
+  checkIsConflict,
+  getDraftSource,
+  saveLocalVersion,
+  PostRequestError,
+  readLocalBackup,
+  removeLocalBackup,
+  writeLocalBackup,
+} from 'services/editor_service';
+
+describe('writeLocalBackup', () => {
+  it('should store title content version and timestamp under the draft key', () => {
+    const backup = writeLocalBackup(
+      { title: 'T', content: 'C', id: 7, version: 3 },
+      '2026-12-20T00:00:00.000Z'
+    );
+    expect(backup).toEqual({
+      id: 7,
+      title: 'T',
+      content: 'C',
+      version: 3,
+      saved_at: '2026-12-20T00:00:00.000Z',
+    });
+    expect(readLocalBackup(7)).toEqual(backup);
+    expect(buildBackupKey(undefined)).toBe('post-draft-backup:new');
+    removeLocalBackup(7);
+    expect(readLocalBackup(7)).toBeNull();
+  });
+
+  it('should return null for missing or malformed backups', () => {
+    expect(readLocalBackup(99)).toBeNull();
+    window.localStorage.setItem(buildBackupKey(99), 'not json');
+    expect(readLocalBackup(99)).toBeNull();
+    window.localStorage.setItem(buildBackupKey(99), '{"title":1}');
+    expect(readLocalBackup(99)).toBeNull();
+  });
+});
+
+describe('getDraftSource', () => {
+  it('should prefer a newer differing local backup', () => {
+    const backup = {
+      title: 'Local',
+      content: 'Mine',
+      saved_at: '2026-12-20T01:00:00.000Z',
+    };
+    expect(
+      getDraftSource(
+        { title: 'Server', content: 'Theirs', updated_at: '2026-12-20T00:00:00.000Z' },
+        backup
+      )
+    ).toBe('local');
+    expect(checkBackupIsNewer(backup, undefined)).toBe(true);
+    expect(checkBackupIsNewer(null, undefined)).toBe(false);
+  });
+
+  it('should prefer the server when the backup is older or identical', () => {
+    const server = {
+      title: 'Server',
+      content: 'Theirs',
+      updated_at: '2026-12-20T02:00:00.000Z',
+    };
+    expect(
+      getDraftSource(server, {
+        title: 'Local',
+        content: 'Mine',
+        saved_at: '2026-12-20T01:00:00.000Z',
+      })
+    ).toBe('server');
+    expect(
+      getDraftSource(server, {
+        title: 'Server',
+        content: 'Theirs',
+        saved_at: '2026-12-20T03:00:00.000Z',
+      })
+    ).toBe('server');
+    expect(getDraftSource(server, null)).toBe('server');
+  });
+});
+
+describe('saveDraft conflict', () => {
+  it('should keep the local backup and report conflict on 409', async () => {
+    nock(origin).put('/api/posts').reply(409, { success: false });
+    expect(
+      await saveDraft({ title: 'T', content: 'Mine', id: 7, version: 2 })
+    ).toBe('conflict');
+    expect(readLocalBackup(7)?.content).toBe('Mine');
+    expect(checkIsConflict(new PostRequestError(409))).toBe(true);
+    expect(checkIsConflict(new PostRequestError(500))).toBe(false);
+  });
+
+  it('should keep the local backup when saving fails', async () => {
+    nock(origin).put('/api/posts').reply(500, {});
+    expect(
+      await saveDraft({ title: 'T', content: 'Unsaved', id: 8, version: 1 })
+    ).toBeUndefined();
+    expect(readLocalBackup(8)?.content).toBe('Unsaved');
+  });
+
+  it('should clear the local backup after a successful save', async () => {
+    nock(origin)
+      .put('/api/posts', {
+        title: 'T',
+        content: 'C',
+        id: 7,
+        published: false,
+        expected_version: 2,
+      })
+      .reply(200, {
+        success: true,
+        data: { id: 7, version: 3, updated_at: '2026-12-20T00:00:00.000Z' },
+      });
+    const result = await saveDraft({ title: 'T', content: 'C', id: 7, version: 2 });
+    expect(result).toEqual({
+      id: 7,
+      version: 3,
+      updated_at: '2026-12-20T00:00:00.000Z',
+    });
+    expect(readLocalBackup(7)).toBeNull();
+  });
+});
+
+describe('saveLocalVersion', () => {
+  it('should save the local copy against the latest server version', async () => {
+    nock(origin)
+      .get('/api/posts')
+      .query({ id: '7' })
+      .reply(200, {
+        success: true,
+        data: { title: 'Theirs', content: 'Theirs', version: 5, updated_at: '2026-12-20T00:00:00.000Z' },
+      });
+    nock(origin)
+      .put('/api/posts', {
+        title: 'Mine',
+        content: 'Mine',
+        id: 7,
+        published: false,
+        expected_version: 5,
+      })
+      .reply(200, { success: true, data: { id: 7, version: 6, updated_at: '2026-12-20T01:00:00.000Z' } });
+    const result = await saveLocalVersion({
+      title: 'Mine',
+      content: 'Mine',
+      id: 7,
+      version: 2,
+    });
+    expect(result?.version).toBe(6);
+    expect(readLocalBackup(7)).toBeNull();
+  });
+
+  it('should do nothing without an id', async () => {
+    expect(await saveLocalVersion({ title: 'T', content: 'C' })).toBeUndefined();
+  });
+});
+
+describe('autosave conflict', () => {
+  it('should report conflict status and keep the backup', async () => {
+    nock(origin).put('/api/posts').reply(409, {});
+    const statuses: string[] = [];
+    let conflict = false;
+    await autosave(
+      { title: 'T', content: 'Mine', id: 7, version: 1 },
+      (status) => statuses.push(status),
+      () => undefined,
+      () => undefined,
+      () => {
+        conflict = true;
+      }
+    );
+    expect(statuses).toEqual(['saving', 'conflict']);
+    expect(conflict).toBe(true);
+    expect(readLocalBackup(7)?.content).toBe('Mine');
   });
 });

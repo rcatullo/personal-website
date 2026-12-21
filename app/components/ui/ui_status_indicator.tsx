@@ -2,7 +2,8 @@ export default function StatusIndicator({ status }: { status: string }) {
     const statusText = {
       saving: 'Saving...',
       saved: 'Saved',
-      error: 'Error saving',
+      error: 'Error saving — local copy kept',
+      conflict: 'Changed elsewhere — local copy kept',
       idle: ''
     }[status];
 

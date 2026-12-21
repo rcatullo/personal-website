@@ -1,7 +1,7 @@
 
 
 export type EditorTab = 'edit' | 'preview';
-export type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
+export type SaveStatus = 'idle' | 'saving' | 'saved' | 'error' | 'conflict';
 
 export interface EditorState {
   title: string;
@@ -9,6 +9,8 @@ export interface EditorState {
   id: number | undefined;
   activeTab: EditorTab;
   saveStatus: SaveStatus;
+  version: number | undefined;
+  conflict: boolean;
 }
 
 export type EditorAction =
@@ -17,7 +19,12 @@ export type EditorAction =
   | { type: 'setId'; payload: { id: number | undefined } }
   | { type: 'setActiveTab'; payload: { activeTab: EditorTab } }
   | { type: 'setSaveStatus'; payload: { saveStatus: SaveStatus } }
-  | { type: 'loadDraft'; payload: { title: string; content: string } };
+  | { type: 'setVersion'; payload: { version: number | undefined } }
+  | { type: 'setConflict'; payload: { conflict: boolean } }
+  | {
+      type: 'loadDraft';
+      payload: { title: string; content: string; version?: number };
+    };
 
 export const setTitle = (title: string): EditorAction => ({
   type: 'setTitle',
@@ -44,7 +51,21 @@ export const setSaveStatus = (saveStatus: SaveStatus): EditorAction => ({
   payload: { saveStatus },
 });
 
-export const loadDraft = (title: string, content: string): EditorAction => ({
+export const setVersion = (version: number | undefined): EditorAction => ({
+  type: 'setVersion',
+  payload: { version },
+});
+
+export const setConflict = (conflict: boolean): EditorAction => ({
+  type: 'setConflict',
+  payload: { conflict },
+});
+
+export const loadDraft = (
+  title: string,
+  content: string,
+  version?: number
+): EditorAction => ({
   type: 'loadDraft',
-  payload: { title, content },
+  payload: { title, content, version },
 });
