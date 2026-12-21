@@ -1,6 +1,5 @@
-const colors = require('./theme/colors.cjs');
+const colors = require('./theme/theme_colors.cjs');
 
-/** @type {import('tailwindcss').Config} */
 module.exports = {
   content: ['./app/**/*.{js,jsx,ts,tsx}', './external/**/*.{ts,tsx}'],
   theme: {
@@ -10,8 +9,7 @@ module.exports = {
       }
     },
     extend: {
-      // Semantic tokens from theme/colors.cjs — the only colors
-      // components may reference.
+
       colors,
     },
   },
@@ -21,10 +19,7 @@ module.exports = {
   plugins: [
     require('tailwindcss-border-gradients')(),
     function({ addBase, addComponents }) {
-      // Base colors that used to be raw hex in app/global.css
-      // (::selection and the sugar-high --sh-* variables), now driven
-      // by the same tokens. Dark overrides match the old media query:
-      // only class/identifier/keyword/string change in dark mode.
+
       addBase({
         '::selection': {
           'background-color': colors.selection,

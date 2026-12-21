@@ -1,11 +1,10 @@
-import { listPublishedPosts, readPublishedPostBySlug } from 'services/post-service'
-import { formatDate } from 'app/utils/utils'
+import { listPublishedPosts, readPublishedPostBySlug } from 'services/post_service'
+import { formatDate } from 'app/utils/date_util'
 import { baseUrl } from 'app/sitemap'
-import { CustomMDX } from 'app/components/mdx'
-import Actions from 'app/components/drafting/actions'
+import { CustomMDX } from 'app/components/mdx_component'
+import Actions from 'app/components/drafting/drafting_actions'
 import { headers } from 'next/headers'
 
-// Generate static params at build time
 export async function generateStaticParams() {
   try {
     const posts = await listPublishedPosts()
@@ -15,40 +14,10 @@ export async function generateStaticParams() {
   }
 }
 
-/*export async function generateMetadata({ params }) {
-  const post = await readPublishedPostBySlug(params.slug)
-  if (!post) {
-    notFound()
-  }
-
-  const {
-    title,
-    publishedAt: publishedTime,
-    summary: description,
-  } = post.metadata
-
-  return {
-    title,
-    description,
-    openGraph: {
-      title,
-      description,
-      type: 'article',
-      publishedTime,
-      url: `${baseUrl}/stacks/${post.slug}`,
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title,
-      description,
-    },
-  }
-}*/
-
 export const revalidate = 0;
 
 export default async function Page({ params }) {
-  
+
   const { slug } = await params;
   let post;
   let mdx;
@@ -72,10 +41,7 @@ export default async function Page({ params }) {
             dangerouslySetInnerHTML={{
                 __html: JSON.stringify({
                 '@type': 'BlogPosting',
-                //headline: post.metadata.title,
-                //datePublished: post.metadata.publishedAt,
-                //dateModified: post.metadata.publishedAt,
-                //description: post.metadata.summary,
+
                 url: `${baseUrl}/stacks/${post.slug}`,
                 author: {
                     '@type': 'Person',

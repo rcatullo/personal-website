@@ -1,4 +1,4 @@
-// NextAuth handler; configuration lives in external/next-auth.ts.
-import { authHandler } from 'external/next-auth';
+
+import { authHandler } from 'external/external_next_auth';
 
 export { authHandler as GET, authHandler as POST };

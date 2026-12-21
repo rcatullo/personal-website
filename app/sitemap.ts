@@ -1,4 +1,4 @@
-import { listPublishedPosts } from 'services/post-service'
+import { listPublishedPosts } from 'services/post_service'
 
 export const baseUrl = 'https://rcatullo.com'
 

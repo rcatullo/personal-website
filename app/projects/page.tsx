@@ -45,7 +45,7 @@ export default function Page() {
             <li key={proj.title}>
               <span className="italic">{proj.title}</span>
               {`, with ${proj.coauthors}, ${proj.date}, ${proj.institution}, available `}
-              <a 
+              <a
               rel="noopener noreferrer"
               target="_blank"
               href={proj.link}

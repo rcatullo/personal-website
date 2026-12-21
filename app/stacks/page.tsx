@@ -1,6 +1,6 @@
-import NewPostButton from "app/components/ui/new-post-button"
-import Posts from 'app/components/posts'
-import { listPublishedPosts } from 'services/post-service'
+import NewPostButton from "app/components/ui/ui_new_post_button"
+import Posts from 'app/components/posts_component'
+import { listPublishedPosts } from 'services/post_service'
 
 export const metadata = {
   title: 'The Stacks',

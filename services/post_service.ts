@@ -1,0 +1,308 @@
+import { MUTATION_LIMIT, checkRateLimit, getClientIp } from 'external/external_rate_limit';
+import { NextResponse } from 'next/server';
+const MAX_BODY_BYTES = 256 * 1024;
+
+export function buildErrorResponse(error: unknown, context: string): NextResponse {
+  if (error instanceof ServiceError) {
+    return NextResponse.json(
+      { success: false, error: error.message },
+      { status: error.status }
+    );
+  }
+  console.error(context, error);
+  return NextResponse.json(
+    { success: false, error: 'Internal server error' },
+    { status: 500 }
+  );
+}
+
+export function buildRateLimitResponse(req: NextRequest): NextResponse | null {
+  const { allowed, retryAfterSeconds } = checkRateLimit(
+    `posts-mutation:${getClientIp(req)}`,
+    MUTATION_LIMIT.limit,
+    MUTATION_LIMIT.windowMs
+  );
+  if (allowed) return null;
+  return NextResponse.json(
+    { success: false, error: 'Too many requests' },
+    { status: 429, headers: { 'Retry-After': String(retryAfterSeconds) } }
+  );
+}
+
+export async function readJsonBody(req: NextRequest): Promise<unknown> {
+  const declared = Number(req.headers.get('content-length'));
+  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
+    throw new ValidationError('Request body too large');
+  }
+  const text = await req.text();
+  if (text.length > MAX_BODY_BYTES) {
+    throw new ValidationError('Request body too large');
+  }
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new ValidationError('Request body must be valid JSON');
+  }
+}
+
+
+import type { NextRequest } from 'next/server';
+import * as postModel from 'models/post_model';
+import type { Post } from 'models/post_model';
+import * as contentModel from 'models/content_model';
+import { getAuthToken } from 'external/external_next_auth_token';
+import { getAdminEmail, getNextAuthSecret } from 'external/external_config';
+import { slugify } from 'app/utils/slugify_util';
+import { NotFoundError, ServiceError, UnauthorizedError, ValidationError } from './service_errors';
+
+export interface PostSummary {
+  id: number;
+  title: string;
+  slug: string;
+  published: boolean;
+  published_at: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PostDetail extends PostSummary {
+  content: string;
+}
+
+export const MAX_TITLE_LENGTH = 200;
+const MAX_SLUG_LENGTH = 200;
+const MAX_CONTENT_LENGTH = 200_000;
+const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+export function convertPostToSummary(post: Post): PostSummary {
+  return {
+    id: post.id,
+    title: post.title,
+    slug: post.slug,
+    published: post.published,
+    published_at: post.published_at,
+    created_at: post.created_at,
+    updated_at: post.updated_at,
+  };
+}
+
+export async function checkIsAdmin(req: NextRequest | null): Promise<boolean> {
+  const email = getAdminEmail()?.trim().toLowerCase();
+  const secret = getNextAuthSecret();
+  if (!req || !email || !secret) {
+    return false;
+  }
+  try {
+    const token = await getAuthToken(req, secret);
+    const tokenEmail =
+      typeof token?.email === 'string'
+        ? token.email.trim().toLowerCase()
+        : null;
+    return tokenEmail !== null && tokenEmail === email;
+  } catch {
+    return false;
+  }
+}
+
+export async function requireAdmin(req: NextRequest | null): Promise<void> {
+  if (!(await checkIsAdmin(req))) {
+    throw new UnauthorizedError();
+  }
+}
+
+interface PostInput {
+  id?: number;
+  title: string;
+  content: string;
+  published: boolean;
+}
+
+export function checkIsRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+export function validateId(id: unknown): number {
+  if (typeof id !== 'number' || !Number.isInteger(id) || id <= 0) {
+    throw new ValidationError('Post ID must be a positive integer');
+  }
+  return id;
+}
+
+export function validatePostInput(
+  input: unknown,
+  { requireId = false }: { requireId?: boolean } = {}
+): PostInput {
+  if (!checkIsRecord(input)) {
+    throw new ValidationError('Request body must be a JSON object');
+  }
+
+  const { id, title, content, published, slug } = input;
+
+  if (typeof title !== 'string' || !title.trim()) {
+    throw new ValidationError('Title is required');
+  }
+  if (title.length > MAX_TITLE_LENGTH) {
+    throw new ValidationError(
+      `Title must be at most ${MAX_TITLE_LENGTH} characters`
+    );
+  }
+
+  if (typeof content !== 'string') {
+    throw new ValidationError('Content is required');
+  }
+  if (content.length > MAX_CONTENT_LENGTH) {
+    throw new ValidationError(
+      `Content must be at most ${MAX_CONTENT_LENGTH} characters`
+    );
+  }
+
+  if (typeof published !== 'boolean') {
+    throw new ValidationError('Published status must be a boolean');
+  }
+
+  if (slug !== undefined) {
+    if (
+      typeof slug !== 'string' ||
+      slug.length > MAX_SLUG_LENGTH ||
+      !SLUG_PATTERN.test(slug)
+    ) {
+      throw new ValidationError(
+        'Slug must be lowercase words separated by hyphens'
+      );
+    }
+  }
+
+  const validated: PostInput = { title, content, published };
+  if (requireId || id !== undefined) {
+    validated.id = validateId(id);
+  }
+  return validated;
+}
+
+export async function createPost(
+  req: NextRequest,
+  input: unknown
+): Promise<PostSummary> {
+  await requireAdmin(req);
+  const { title, content, published } = validatePostInput(input);
+
+  const now = new Date().toISOString();
+  const post = await postModel.add({
+    title,
+    slug: slugify(title),
+    published,
+    published_at: now,
+    created_at: now,
+    updated_at: now,
+  });
+  await contentModel.add({ id: post.id, markdown: content });
+
+  return convertPostToSummary(post);
+}
+
+export async function updatePost(
+  req: NextRequest,
+  input: unknown
+): Promise<PostSummary> {
+  await requireAdmin(req);
+  const { id, title, content, published } = validatePostInput(input, {
+    requireId: true,
+  });
+
+  const existing = await postModel.get(id as number);
+  if (!existing) {
+    throw new NotFoundError('Post not found');
+  }
+
+  const now = new Date().toISOString();
+  const post = await postModel.update({
+    id: existing.id,
+    title,
+    slug: slugify(title),
+    published,
+
+    published_at:
+      published && !existing.published ? now : existing.published_at,
+    created_at: existing.created_at,
+    updated_at: now,
+  });
+  if (!post) {
+    throw new NotFoundError('Post not found');
+  }
+  await contentModel.update({ id: post.id, markdown: content });
+
+  return convertPostToSummary(post);
+}
+
+export async function removePost(
+  req: NextRequest,
+  input: unknown
+): Promise<void> {
+  await requireAdmin(req);
+  const id = validateId(checkIsRecord(input) ? input.id : undefined);
+  await postModel.remove(id);
+}
+
+export async function listPosts(
+  req: NextRequest | null,
+  publishedParam: string | null
+): Promise<PostSummary[]> {
+  if (
+    publishedParam !== null &&
+    publishedParam !== 'true' &&
+    publishedParam !== 'false'
+  ) {
+    throw new ValidationError('published must be true or false');
+  }
+  const published = publishedParam !== 'false';
+  if (!published) {
+    await requireAdmin(req);
+  }
+
+  const posts = await postModel.getAllByPublished(published);
+
+  const key = published ? 'published_at' : 'updated_at';
+  posts.sort(
+    (a, b) => new Date(b[key]).getTime() - new Date(a[key]).getTime()
+  );
+  return posts.map(convertPostToSummary);
+}
+
+export async function listPublishedPosts(): Promise<PostSummary[]> {
+  return listPosts(null, 'true');
+}
+
+export async function readPost(
+  req: NextRequest,
+  idParam: string | null
+): Promise<PostDetail> {
+  const id = validateId(Number(idParam));
+
+  const post = await postModel.get(id);
+  if (!post || (!post.published && !(await checkIsAdmin(req)))) {
+    throw new NotFoundError('Post not found');
+  }
+
+  const content = await contentModel.get(id);
+  if (!content) {
+    throw new NotFoundError('Post not found');
+  }
+
+  return { ...convertPostToSummary(post), content: content.markdown };
+}
+
+export async function readPublishedPostBySlug(
+  slug: string
+): Promise<PostDetail> {
+  const post = await postModel.getBySlug(slug);
+  if (!post || !post.published) {
+    throw new NotFoundError('Post not found');
+  }
+
+  const content = await contentModel.get(post.id);
+  if (!content) {
+    throw new NotFoundError('Post not found');
+  }
+
+  return { ...convertPostToSummary(post), content: content.markdown };
+}

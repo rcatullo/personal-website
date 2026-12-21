@@ -1,13 +1,12 @@
-import { createOgImage } from 'external/og-image'
-import { OG_LIMIT, checkRateLimit, clientIp } from 'external/rate-limit'
-import { themeColors } from 'theme/colors'
-import { MAX_TITLE_LENGTH } from 'services/post-service'
+import { createOgImage } from 'external/external_og_image'
+import { OG_LIMIT, checkRateLimit, getClientIp } from 'external/external_rate_limit'
+import { themeColors } from 'theme/theme_colors'
+import { MAX_TITLE_LENGTH } from 'services/post_service'
 
 export function GET(request: Request) {
-  // Image generation is comparatively expensive; cap per-IP rate and
-  // title length so the endpoint can't be used as a free render farm.
+
   const { allowed, retryAfterSeconds } = checkRateLimit(
-    `og:${clientIp(request)}`,
+    `og:${getClientIp(request)}`,
     OG_LIMIT.limit,
     OG_LIMIT.windowMs
   )
