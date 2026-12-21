@@ -12,7 +12,7 @@ export default async function Page() {
   const posts = await getPosts();
 
   if (!posts || posts.length === 0) {
-    return <p className="text-neutral-600 dark:text-neutral-400">No posts found.</p>
+    return <p className="text-muted dark:text-muted-on-dark">No posts found.</p>
   }
 
   return (

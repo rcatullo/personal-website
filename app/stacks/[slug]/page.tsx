@@ -59,7 +59,7 @@ export default async function Page({ params }) {
     renderedMdx = await CustomMDX(mdx);
   } catch (err) {
     console.error(err);
-    return <p className="text-neutral-600 dark:text-neutral-400">Not found.</p>
+    return <p className="text-muted dark:text-muted-on-dark">Not found.</p>
   }
 
     const nonce = (await headers()).get('x-nonce') ?? undefined
@@ -88,7 +88,7 @@ export default async function Page({ params }) {
             {post.title}
             </h1>
             <div className="flex justify-between items-center mt-2 mb-8 text-sm">
-            <p className="text-sm text-neutral-600 dark:text-neutral-400">
+            <p className="text-sm text-muted dark:text-muted-on-dark">
                 {formatDate(post.published_at, false)}
             </p>
             </div>

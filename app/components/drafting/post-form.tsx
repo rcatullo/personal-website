@@ -50,14 +50,14 @@ export function PostForm({ params }: PostFormProps) {
         <h1 className="title font-semibold text-2xl tracking-tighter">
         <input
           id="title"
-          className="focus:outline-none placeholder-black dark:placeholder-white bg-transparent"
+          className="focus:outline-none placeholder-ink dark:placeholder-ink-inverse bg-transparent"
           value={title}
           onChange={handleTitleChange}
           placeholder="[Title]"
         />
         </h1>
         <div className="flex justify-between items-center mt-2 mb-8 text-sm">
-        <p className="text-sm text-neutral-600 dark:text-neutral-400">
+        <p className="text-sm text-muted dark:text-muted-on-dark">
             {new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
         </p>
         </div>

@@ -22,7 +22,7 @@ const DeleteButton = ({ params }: { params: ActionParams }) => {
                     router.push('/stacks');
                 }
             }}
-            className="p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-full transition-colors"
+            className="p-2 text-danger hover:bg-danger-surface dark:hover:bg-danger-surface-on-dark/30 rounded-full transition-colors"
         >
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M3 6h18" />
@@ -50,7 +50,7 @@ const DraftButton = ({params, setId}: { params: ActionParams, setId?: (id: numbe
                     setId?.(id!);
                 }
             }}
-            className="p-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors"
+            className="p-2 text-icon dark:text-icon-on-dark hover:bg-surface-icon-hover dark:hover:bg-surface-icon-hover-on-dark rounded-full transition-colors"
         >
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
@@ -74,7 +74,7 @@ const PublishButton = ({ params }: { params: ActionParams }) => {
                     router.push('/stacks');
                 }
             }}
-            className="p-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors"
+            className="p-2 text-icon dark:text-icon-on-dark hover:bg-surface-icon-hover dark:hover:bg-surface-icon-hover-on-dark rounded-full transition-colors"
         >
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M18 8h1a4 4 0 0 1 0 8h-1" />

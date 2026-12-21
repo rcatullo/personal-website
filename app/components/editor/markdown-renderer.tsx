@@ -55,16 +55,16 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
     console.error('Error rendering markdown:', err);
     if (isMounted) {
       setError('Failed to render markdown preview');
-      setRenderedContent(<div className="text-red-500">Error rendering markdown preview</div>);
+      setRenderedContent(<div className="text-error">Error rendering markdown preview</div>);
     }
   };
 
   if (isLoading) {
-    return <div className="text-gray-500">Loading...</div>;
+    return <div className="text-subtle">Loading...</div>;
   }
 
   if (error) {
-    return <div className="text-red-500">{error}</div>;
+    return <div className="text-error">{error}</div>;
   }
 
   return renderedContent;

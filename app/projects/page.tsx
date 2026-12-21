@@ -52,7 +52,7 @@ export default function Page() {
               download>
                 <span className="group transition duration-500 ease-in-out relative inline-flex">
                     <span className="absolute bg-gradient-to-r from-light-platinum via-light-aztec-gold to-light-dirty-brown dark:from-dirty-brown dark:via-aztec-gold dark:to-platinum bg-clip-text text-transparent transition-opacity duration-500 ease-in-out opacity-0 group-hover:opacity-100 cursor-pointer top-0 bottom-0">here.</span>
-                    <span className="relative text-black dark:text-white transition-opacity duration-500 ease-in-out group-hover:opacity-0 cursor-pointer">here.</span>
+                    <span className="relative text-ink dark:text-ink-inverse transition-opacity duration-500 ease-in-out group-hover:opacity-0 cursor-pointer">here.</span>
                   </span>
               </a>
             </li>
