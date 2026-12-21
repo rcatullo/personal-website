@@ -1,4 +1,4 @@
-import { getPosts } from 'app/utils/supabase/get-utils'
+import { getPosts } from 'app/utils/db/get-utils'
 
 export const baseUrl = 'https://rcatullo.com'
 

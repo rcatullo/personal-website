@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { isAdminRequest, requireAdmin } from 'app/utils/auth';
-import { getContentById, getDrafts, getPostById } from 'app/utils/supabase/get-utils';
-import { insertContent, insertPost, validate } from 'app/utils/supabase/post-utils';
-import { updatePost, updateContent } from 'app/utils/supabase/put-utils';
-import { deletePost, validateDeleteRequest } from 'app/utils/supabase/delete-utils';
-import { Post, fullPost } from 'app/utils/supabase/types';
+import { getContentById, getDrafts, getPostById, getPosts } from 'app/utils/db/get-utils';
+import { insertContent, insertPost, validate } from 'app/utils/db/post-utils';
+import { updatePost, updateContent } from 'app/utils/db/put-utils';
+import { deletePost, validateDeleteRequest } from 'app/utils/db/delete-utils';
+import { Post, fullPost } from 'app/utils/db/types';
 
 // Middleware excludes /api routes, so every handler here verifies the
 // signed-in admin itself (see app/utils/auth.ts). Published posts stay
@@ -113,6 +113,16 @@ export async function GET(req: NextRequest) {
       const drafts = await getDrafts();
       return NextResponse.json(
         { success: true, data: drafts },
+        { status: 200 }
+      );
+    }
+
+    if (!searchParams.has('id')) {
+      // Public list of published posts (used by the client-side Posts
+      // component, which can no longer query the database directly).
+      const posts = await getPosts();
+      return NextResponse.json(
+        { success: true, data: posts },
         { status: 200 }
       );
     }
