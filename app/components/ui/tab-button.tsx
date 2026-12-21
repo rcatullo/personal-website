@@ -11,8 +11,8 @@ export const TabButton: React.FC<TabButtonProps> = ({
   ...props
 }) => {
   const baseClasses = 'px-4 py-2 font-medium text-sm';
-  const activeClasses = 'text-black border-t-2 border-black dark:text-white dark:border-white';
-  const inactiveClasses = 'text-gray-500 hover:text-gray-700';
+  const activeClasses = 'text-ink border-t-2 border-ink dark:text-ink-inverse dark:border-ink-inverse';
+  const inactiveClasses = 'text-subtle hover:text-subtle-hover';
 
   return (
     <button

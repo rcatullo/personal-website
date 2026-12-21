@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useSession, signIn, signOut } from "next-auth/react"
+import { useSession, signIn, signOut } from "external/next-auth-client"
 import NavButton from "./nav-button";
 
 export function NavbarItem({ label, name, href }: { label: string, name: string, href: string }) {
@@ -12,7 +12,7 @@ export function NavbarItem({ label, name, href }: { label: string, name: string,
                 >
             <span className="group transition duration-500 ease-in-out relative">
                 <span className="absolute bg-gradient-to-r from-light-platinum via-light-aztec-gold to-light-dirty-brown dark:from-dirty-brown dark:via-aztec-gold dark:to-platinum bg-clip-text text-transparent transition-opacity duration-500 ease-in-out opacity-0 group-hover:opacity-100 cursor-pointer">{name}</span>
-                <span className="relative text-black dark:text-white transition-opacity duration-500 ease-in-out group-hover:opacity-0 cursor-pointer">{name}</span>
+                <span className="relative text-ink dark:text-ink-inverse transition-opacity duration-500 ease-in-out group-hover:opacity-0 cursor-pointer">{name}</span>
             </span>
         </Link>
     )

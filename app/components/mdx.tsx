@@ -1,14 +1,10 @@
 import Link from 'next/link'
 import Image from 'next/image'
-import { KatexOptions } from 'katex'
-import { highlight } from 'sugar-high'
 import React from 'react'
-import { compileMDX } from 'next-mdx-remote/rsc'
-import remarkMath from 'remark-math'
-import rehypeKatex from 'rehype-katex'
-import { generateMacros } from 'app/utils/katex-utils'
+import { highlightCode } from 'external/highlight'
+import { katexCSS, katexOptions } from 'external/katex'
+import { compileMdx } from 'external/mdx'
 import CopyButton from './ui/copy-button'
-import { katexCSS } from 'app/utils/katex-css'
 
 
 function Quiver({ src }) {
@@ -77,11 +73,11 @@ function Code({ children, ...props }) {
                    !props.className?.includes('code-container');
   
   if (isInline) {
-    let codeHTML = highlight(children)
-    return <code className="px-1 py-0.5 rounded-lg bg-neutral-100 dark:bg-neutral-800" dangerouslySetInnerHTML={{ __html: codeHTML }} {...props} />
+    let codeHTML = highlightCode(children)
+    return <code className="px-1 py-0.5 rounded-lg bg-surface-muted dark:bg-surface-muted-on-dark" dangerouslySetInnerHTML={{ __html: codeHTML }} {...props} />
   }
   
-  let codeHTML = highlight(children)
+  let codeHTML = highlightCode(children)
   return (
     <div className="relative group code-container">
       <CopyButton textToCopy={children.trim()} />
@@ -161,32 +157,5 @@ export const components = {
 }
 
 export async function CustomMDX(post) {
-  const macros = await generateMacros();
-  const options: KatexOptions = {
-    macros: macros,
-    // Only \htmlClass is trusted (the \gradient macro in katex-utils needs
-    // it). \href, \url, \htmlStyle, etc. stay blocked so post content
-    // can't inject links or styles through KaTeX.
-    trust: (context) => context.command === '\\htmlClass',
-    strict: false,
-    throwOnError: false,
-    globalGroup: true
-  }
-  const { content } = await compileMDX({
-      source: post + katexCSS,
-      options: {
-        parseFrontmatter: false,
-        // Post content comes from the database; never evaluate JS
-        // expressions in it server-side. (Default in next-mdx-remote v6,
-        // set explicitly so it can't regress.)
-        blockJS: true,
-        blockDangerousJS: true,
-        mdxOptions: {
-          remarkPlugins: [remarkMath],
-          rehypePlugins: [[rehypeKatex, options]]
-        }
-      },
-      components: components
-    })
-  return content
+  return compileMdx(post + katexCSS, components, await katexOptions())
 }

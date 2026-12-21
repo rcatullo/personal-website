@@ -9,7 +9,7 @@ export default function StatusIndicator({ status }: { status: string }) {
     if (!statusText) return null;
     
     return (
-      <div className="text-sm text-gray-500">
+      <div className="text-sm text-subtle">
         {statusText}
       </div>
     );

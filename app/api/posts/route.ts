@@ -12,7 +12,7 @@ import {
   validateId,
   validatePostInput,
 } from 'app/utils/validation';
-import { MUTATION_LIMIT, checkRateLimit, clientIp } from 'app/utils/rate-limit';
+import { MUTATION_LIMIT, checkRateLimit, clientIp } from 'external/rate-limit';
 
 // Middleware excludes /api routes, so every handler here verifies the
 // signed-in admin itself (see app/utils/auth.ts). Published posts stay

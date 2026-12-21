@@ -1,5 +1,6 @@
-import { ImageResponse } from "@vercel/og"
-import { OG_LIMIT, checkRateLimit, clientIp } from 'app/utils/rate-limit'
+import { createOgImage } from 'external/og-image'
+import { OG_LIMIT, checkRateLimit, clientIp } from 'external/rate-limit'
+import { themeColors } from 'theme/colors'
 import { MAX_TITLE_LENGTH } from 'app/utils/validation'
 
 export function GET(request: Request) {
@@ -20,9 +21,9 @@ export function GET(request: Request) {
   let url = new URL(request.url)
   let title = (url.searchParams.get('title') || 'Ryan Catullo').slice(0, MAX_TITLE_LENGTH)
 
-  return new ImageResponse(
+  return createOgImage(
     (
-      <div tw="flex flex-col w-full h-full items-center justify-center bg-white">
+      <div tw="flex flex-col w-full h-full items-center justify-center" style={{ backgroundColor: themeColors.surface }}>
         <div tw="flex flex-col md:flex-row w-full py-12 px-4 md:items-center justify-between p-8">
           <h2 tw="flex flex-col text-4xl font-bold tracking-tight text-left">
             {title}

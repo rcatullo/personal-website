@@ -17,7 +17,7 @@ const Pagination: React.FC<PaginationProps> = ({ currentPage, totalPages, onPage
   return (
     <nav className="flex justify-center items-center space-x-1 mt-12 mb-8">
       <button
-        className="px-3 py-2 text-sm font-medium text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors duration-200"
+        className="px-3 py-2 text-sm font-medium text-muted dark:text-muted-on-dark hover:text-strong dark:hover:text-strong-on-dark disabled:opacity-30 disabled:cursor-not-allowed transition-colors duration-200"
         onClick={() => onPageChange(currentPage - 1)}
         disabled={currentPage === 1}
         aria-label="Previous page"
@@ -29,8 +29,8 @@ const Pagination: React.FC<PaginationProps> = ({ currentPage, totalPages, onPage
           key={num}
           className={`px-3 py-2 text-sm font-medium rounded-md transition-all duration-200 ${
             num === currentPage 
-              ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 shadow-sm' 
-              : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800'
+              ? 'bg-strong text-ink-inverse dark:bg-surface-muted dark:text-strong shadow-sm' 
+              : 'text-muted dark:text-muted-on-dark hover:text-strong dark:hover:text-strong-on-dark hover:bg-surface-muted dark:hover:bg-surface-muted-on-dark'
           }`}
           onClick={() => onPageChange(num)}
           aria-current={num === currentPage ? 'page' : undefined}
@@ -39,7 +39,7 @@ const Pagination: React.FC<PaginationProps> = ({ currentPage, totalPages, onPage
         </button>
       ))}
       <button
-        className="px-3 py-2 text-sm font-medium text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors duration-200"
+        className="px-3 py-2 text-sm font-medium text-muted dark:text-muted-on-dark hover:text-strong dark:hover:text-strong-on-dark disabled:opacity-30 disabled:cursor-not-allowed transition-colors duration-200"
         onClick={() => onPageChange(currentPage + 1)}
         disabled={currentPage === totalPages}
         aria-label="Next page"

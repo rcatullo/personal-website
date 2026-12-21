@@ -23,7 +23,7 @@ export function EditorContent({
   return (
     <article className="prose">
     <textarea
-      className="w-full min-h-[400px] bg-white text-black dark:bg-black dark:text-white font-mono text-sm resize-none focus:outline-none focus:ring-0 focus:border-transparent"
+      className="w-full min-h-[400px] bg-surface text-ink dark:bg-surface-inverse dark:text-ink-inverse font-mono text-sm resize-none focus:outline-none focus:ring-0 focus:border-transparent"
       value={value}
       onChange={onChange}
       placeholder="Write your markdown here..."

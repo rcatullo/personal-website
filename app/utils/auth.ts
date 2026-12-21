@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { getToken } from 'next-auth/jwt';
+import { getAuthToken } from 'external/next-auth-token';
+import { adminEmail as configAdminEmail, nextAuthSecret } from 'external/config';
 import type { NextRequest } from 'next/server';
 
 /**
@@ -9,18 +10,18 @@ import type { NextRequest } from 'next/server';
  * routes, so every mutating (or draft-reading) API handler must verify the
  * caller itself. A request is admin only if it carries a valid NextAuth JWT
  * whose email matches ADMIN_EMAIL — the same allowlist the signIn callback
- * in app/api/auth/[...nextauth]/route.js enforces. Fails closed: if
+ * in external/next-auth.ts enforces. Fails closed: if
  * ADMIN_EMAIL or NEXTAUTH_SECRET is unset, nobody is admin.
  */
 export async function isAdminRequest(req: NextRequest): Promise<boolean> {
-  const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
-  const secret = process.env.NEXTAUTH_SECRET;
+  const adminEmail = configAdminEmail()?.trim().toLowerCase();
+  const secret = nextAuthSecret();
   if (!adminEmail || !secret) {
     return false;
   }
 
   try {
-    const token = await getToken({ req, secret });
+    const token = await getAuthToken(req, secret);
     const email = typeof token?.email === 'string'
       ? token.email.trim().toLowerCase()
       : null;

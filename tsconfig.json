@@ -1,7 +1,11 @@
 {
   "compilerOptions": {
     "target": "es5",
-    "lib": ["dom", "dom.iterable", "esnext"],
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
     "allowJs": true,
     "skipLibCheck": true,
     "strict": false,
@@ -15,7 +19,15 @@
     "jsx": "preserve",
     "baseUrl": ".",
     "paths": {
-      "app/*": ["app/*"]
+      "app/*": [
+        "app/*"
+      ],
+      "external/*": [
+        "external/*"
+      ],
+      "theme/*": [
+        "theme/*"
+      ]
     },
     "incremental": true,
     "plugins": [
@@ -25,6 +37,13 @@
     ],
     "strictNullChecks": true
   },
-  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts", "app/api/auth/[...nextauth]/route.js", "app/lib/supabase.ts"],
-  "exclude": ["node_modules"]
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
 }

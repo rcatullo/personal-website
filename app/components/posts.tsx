@@ -2,7 +2,7 @@
 import Link from 'next/link'
 import { formatDate } from 'app/utils/utils'
 import { useEffect, useState } from 'react';
-import { useSession } from "next-auth/react"
+import { useSession } from "external/next-auth-client"
 import Pagination from './ui/pagination';
 
 export default function Posts({ params }: { params: any[] }) {
@@ -57,10 +57,10 @@ export default function Posts({ params }: { params: any[] }) {
       {session && drafts.length > 0 && (
         <>
           <div className="flex items-center space-x-2 mt-8 mb-4">
-            <svg className="w-5 h-5 text-neutral-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg className="w-5 h-5 text-faint" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
             </svg>
-            <h2 className="text-lg font-semibold text-neutral-900 dark:text-neutral-100">Drafts</h2>
+            <h2 className="text-lg font-semibold text-strong dark:text-strong-on-dark">Drafts</h2>
           </div>
           {drafts.map((draft) => (
             <Link
@@ -69,16 +69,16 @@ export default function Posts({ params }: { params: any[] }) {
               href={`/stacks/new-post/${draft.id}`}
             >
               <div className="w-full flex flex-col md:flex-row space-x-0 md:space-x-2">
-                <p className="text-neutral-600 dark:text-neutral-400 w-[100px] tabular-nums">
+                <p className="text-muted dark:text-muted-on-dark w-[100px] tabular-nums">
                   {formatDate(draft.updated_at, false)}
                 </p>
-                <p className="text-neutral-900 dark:text-neutral-100 tracking-tight">
+                <p className="text-strong dark:text-strong-on-dark tracking-tight">
                   {draft.title}
                 </p>
               </div>
             </Link>
           ))}
-          <hr className="my-6 border-neutral-200 dark:border-neutral-800" />
+          <hr className="my-6 border-line dark:border-line-on-dark" />
         </>
       )}
       {paginatedPosts.map((post) => (
@@ -88,10 +88,10 @@ export default function Posts({ params }: { params: any[] }) {
           href={`/stacks/${post.slug}`}
         >
           <div className="w-full flex flex-col md:flex-row space-x-0 md:space-x-2">
-            <p className="text-neutral-600 dark:text-neutral-400 w-[100px] tabular-nums">
+            <p className="text-muted dark:text-muted-on-dark w-[100px] tabular-nums">
               {formatDate(post.published_at, false)}
             </p>
-            <p className="text-neutral-900 dark:text-neutral-100 tracking-tight">
+            <p className="text-strong dark:text-strong-on-dark tracking-tight">
               {post.title}
             </p>
           </div>

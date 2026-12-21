@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
-import { getToken } from 'next-auth/jwt'
+import { getAuthToken } from 'external/next-auth-token'
+import { isDevelopment, nextAuthSecret } from 'external/config'
 import type { NextRequest } from 'next/server'
 
 // Content-Security-Policy with a per-request nonce (see next.config.js
@@ -13,11 +14,11 @@ import type { NextRequest } from 'next/server'
 // injection is a much smaller risk than script execution).
 // 'unsafe-eval' and ws: are development-only (React Refresh / HMR).
 // cdn.jsdelivr.net serves the KaTeX stylesheet (SRI-pinned, see
-// app/utils/katex-css.ts) and its fonts. frame-src https: allows
+// external/katex.ts) and its fonts. frame-src https: allows
 // sandboxed Quiver embeds; img-src https: allows external post
 // images; form-action allows the NextAuth Google sign-in flow.
 function buildCsp(nonce: string): string {
-  const isDev = process.env.NODE_ENV === 'development'
+  const isDev = isDevelopment()
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ''} https://va.vercel-scripts.com`,
@@ -50,10 +51,7 @@ export async function middleware(request: NextRequest) {
   )
 
   if (isProtectedRoute) {
-    const token = await getToken({
-      req: request,
-      secret: process.env.NEXTAUTH_SECRET
-    })
+    const token = await getAuthToken(request, nextAuthSecret())
 
     if (!token) {
       const signInUrl = new URL('/', request.url)

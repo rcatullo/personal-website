@@ -1,4 +1,5 @@
-import { neon, type NeonQueryFunction } from '@neondatabase/serverless';
+import { createSqlClient, type SqlClient } from 'external/neon';
+import { databaseUrl } from 'external/config';
 
 // Server-only Postgres client for Neon. The connection string comes from
 // NEON_DATABASE_URL: the Neon database is connected via Vercel Marketplace
@@ -10,11 +11,11 @@ import { neon, type NeonQueryFunction } from '@neondatabase/serverless';
 // Level Security layer behind it. Never import this module (or anything
 // under app/utils/db) from a client component — go through
 // app/api/posts/route.ts instead.
-let _sql: NeonQueryFunction<false, false> | undefined;
+let _sql: SqlClient | undefined;
 
-export function sql(): NeonQueryFunction<false, false> {
+export function sql(): SqlClient {
   if (!_sql) {
-    const url = process.env.NEON_DATABASE_URL || process.env.DATABASE_URL;
+    const url = databaseUrl();
     if (!url) {
       throw new Error(
         'NEON_DATABASE_URL (or DATABASE_URL) is not set. Connect the Neon ' +
@@ -22,7 +23,7 @@ export function sql(): NeonQueryFunction<false, false> {
         'DATABASE_URL manually) before using the data layer.'
       );
     }
-    _sql = neon(url);
+    _sql = createSqlClient(url);
   }
   return _sql;
 }
