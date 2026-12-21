@@ -55,6 +55,7 @@ export async function readJsonBody(req: NextRequest): Promise<unknown> {
 
 import type { NextRequest } from 'next/server';
 import * as postModel from 'models/post_model';
+import * as postRedirectModel from 'models/post_redirect_model';
 import type { Post } from 'models/post_model';
 import { getAuthToken } from 'external/external_next_auth_token';
 import { getAdminEmail, getNextAuthSecret } from 'external/external_config';
@@ -70,6 +71,7 @@ export interface PostSummary {
   created_at: string;
   updated_at: string;
   version: number;
+  slug_manual: boolean;
 }
 
 export interface PostDetail extends PostSummary {
@@ -91,6 +93,7 @@ export function convertPostToSummary(post: Post): PostSummary {
     created_at: post.created_at,
     updated_at: post.updated_at,
     version: post.version,
+    slug_manual: post.slug_manual,
   };
 }
 
@@ -213,13 +216,68 @@ export function validateSlug(slug: string): string {
   return slug;
 }
 
+export async function checkSlugIsTaken(
+  slug: string,
+  excludeId?: number
+): Promise<boolean> {
+  const existing = await postModel.getBySlug(slug);
+  if (existing && existing.id !== excludeId) {
+    return true;
+  }
+  const redirect = await postRedirectModel.getByOldSlug(slug);
+  return redirect !== null && redirect.post_id !== excludeId;
+}
+
 export async function validateSlugIsAvailable(
   slug: string,
   excludeId?: number
 ): Promise<void> {
-  const existing = await postModel.getBySlug(slug);
-  if (existing && existing.id !== excludeId) {
+  if (await checkSlugIsTaken(slug, excludeId)) {
     throw new ConflictError(`Slug is already in use: ${slug}`);
+  }
+}
+
+export async function getAvailableSlug(
+  baseSlug: string,
+  excludeId?: number
+): Promise<string> {
+  let candidate = baseSlug;
+  let suffix = 2;
+  while (await checkSlugIsTaken(candidate, excludeId)) {
+    candidate = `${baseSlug}-${suffix}`;
+    suffix += 1;
+  }
+  return validateSlug(candidate);
+}
+
+export async function writeSlugRedirect(
+  oldSlug: string,
+  postId: number
+): Promise<void> {
+  const existing = await postRedirectModel.getByOldSlug(oldSlug);
+  const now = new Date().toISOString();
+  if (existing) {
+    await postRedirectModel.update({
+      ...existing,
+      post_id: postId,
+      created_at: now,
+    });
+    return;
+  }
+  await postRedirectModel.add({
+    old_slug: oldSlug,
+    post_id: postId,
+    created_at: now,
+  });
+}
+
+export async function removeSlugRedirectForPost(
+  slug: string,
+  postId: number
+): Promise<void> {
+  const existing = await postRedirectModel.getByOldSlug(slug);
+  if (existing && existing.post_id === postId) {
+    await postRedirectModel.remove(existing.id);
   }
 }
 
@@ -265,8 +323,14 @@ export async function createPost(
 ): Promise<PostSummary> {
   await requireAdmin(req);
   const { title, content, published, slug } = validatePostInput(input);
-  const postSlug = validateSlug(slug ?? slugify(title));
-  await validateSlugIsAvailable(postSlug);
+  const derivedSlug = validateSlug(slug ?? slugify(title));
+  const postSlug =
+    slug === undefined && !published
+      ? await getAvailableSlug(derivedSlug)
+      : derivedSlug;
+  if (postSlug === derivedSlug) {
+    await validateSlugIsAvailable(postSlug);
+  }
 
   const now = new Date().toISOString();
   const post = await addPostCatchingConflict({
@@ -278,6 +342,7 @@ export async function createPost(
     updated_at: now,
     markdown: content,
     version: 1,
+    slug_manual: slug !== undefined || published,
   });
   revalidatePaths(['/', '/stacks', `/stacks/${post.slug}`, '/sitemap.xml']);
 
@@ -306,8 +371,19 @@ export async function updatePost(
       'This post was changed elsewhere. Your local copy is kept; reload to get the latest version.'
     );
   }
-  const postSlug = validateSlug(slug ?? existing.slug);
-  await validateSlugIsAvailable(postSlug, existing.id);
+  let postSlug = existing.slug;
+  let slugManual = existing.slug_manual || published || existing.published;
+  if (slug !== undefined) {
+    postSlug = validateSlug(slug);
+    await validateSlugIsAvailable(postSlug, existing.id);
+    slugManual = true;
+  } else if (!existing.published && !existing.slug_manual) {
+    const derivedSlug = slugify(title);
+    if (derivedSlug && derivedSlug.length <= MAX_SLUG_LENGTH) {
+      postSlug = await getAvailableSlug(derivedSlug, existing.id);
+    }
+    slugManual = published;
+  }
 
   const now = new Date().toISOString();
   const post = await updatePostCatchingConflict({
@@ -322,6 +398,7 @@ export async function updatePost(
     updated_at: now,
     markdown: content,
     version: existing.version + 1,
+    slug_manual: slugManual,
   }, expected_version);
   if (!post) {
     const current = await postModel.get(existing.id);
@@ -332,6 +409,10 @@ export async function updatePost(
     }
     throw new NotFoundError('Post not found');
   }
+  if (existing.published && post.slug !== existing.slug) {
+    await writeSlugRedirect(existing.slug, post.id);
+  }
+  await removeSlugRedirectForPost(post.slug, post.id);
   revalidatePaths(['/', '/stacks', `/stacks/${existing.slug}`, `/stacks/${post.slug}`, '/sitemap.xml']);
 
   return convertPostToSummary(post);
@@ -405,4 +486,18 @@ export async function readPublishedPostBySlug(
   }
 
   return { ...convertPostToSummary(post), content: post.markdown };
+}
+
+export async function getRedirectedPostSlug(
+  slug: string
+): Promise<string | null> {
+  const redirect = await postRedirectModel.getByOldSlug(slug);
+  if (!redirect) {
+    return null;
+  }
+  const post = await postModel.get(redirect.post_id);
+  if (!post || !post.published || post.slug === slug) {
+    return null;
+  }
+  return post.slug;
 }

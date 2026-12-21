@@ -102,6 +102,7 @@ describe('convertPostToSummary', () => {
       created_at: '2026-01-01T00:00:00.000Z',
       markdown: 'body',
       version: 3,
+      slug_manual: false,
       updated_at: '2026-01-02T00:00:00.000Z',
     });
     expect(summary).toEqual({
@@ -113,6 +114,7 @@ describe('convertPostToSummary', () => {
       created_at: '2026-01-01T00:00:00.000Z',
       updated_at: '2026-01-02T00:00:00.000Z',
       version: 3,
+      slug_manual: false,
     });
   });
 });

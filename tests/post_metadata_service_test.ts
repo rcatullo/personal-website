@@ -14,6 +14,7 @@ const post: PostDetail = {
   created_at: '2025-09-01T00:00:00.000Z',
   updated_at: '2025-09-04T00:00:00.000Z',
   version: 2,
+  slug_manual: false,
   content: '# Heading\n\nFirst *paragraph* with a [link](https://example.com) and $x^2$ math.\n\nSecond paragraph.',
 };
 

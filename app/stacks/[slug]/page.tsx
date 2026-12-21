@@ -1,9 +1,9 @@
-import { listPublishedPosts, readPublishedPostBySlug } from 'services/post_service'
+import { getRedirectedPostSlug, listPublishedPosts, readPublishedPostBySlug } from 'services/post_service'
 import { formatDate } from 'app/utils/format_date'
 import { baseUrl } from 'app/sitemap'
 import { CustomMDX } from 'app/components/mdx_component'
 import Actions from 'app/components/drafting/drafting_actions'
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
 import { NotFoundError } from 'services/service_errors'
 import { buildPostMetadata } from 'services/post_metadata_service'
 import { writeError } from 'external/external_logger'
@@ -45,6 +45,10 @@ export default async function Page({ params }) {
     renderedMdx = await CustomMDX(mdx);
   } catch (err) {
     if (err instanceof NotFoundError) {
+      const redirectedSlug = await getRedirectedPostSlug(slug);
+      if (redirectedSlug) {
+        permanentRedirect(`/stacks/${redirectedSlug}`);
+      }
       notFound();
     }
     writeError('post_page_load_failed', err, { slug });

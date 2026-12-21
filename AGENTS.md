@@ -141,5 +141,10 @@ existing code, fix the code, not the rule, unless Ryan says otherwise.
   or `mailto:` link in pages, footer, README, or metadata. Visitors reach
   Ryan through the contact form and the GitHub link only.
 - Drafts are never publicly readable; admin write APIs require auth.
+- Slug lifecycle (Ghost model): a draft's slug follows its title on save
+  unless manually set in the editor (`posts.slug_manual`); publishing
+  freezes the slug; renaming a published post writes a `post_redirects`
+  row so the old slug permanently redirects to the current one. Draft slug
+  collisions get a numeric suffix instead of failing autosave.
 - Do not delete Ryan's content (posts, in-repo `.mdx` files) without his
   explicit confirmation.

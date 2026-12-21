@@ -5,6 +5,7 @@ import {
   SET_CONTENT,
   SET_ID,
   SET_SAVE_STATUS,
+  SET_SLUG,
   SET_TITLE,
   SET_VERSION,
 } from 'app/actions/editor_actions';
@@ -18,6 +19,8 @@ export const createInitialEditorState = (id?: number): EditorState => ({
   saveStatus: 'idle',
   version: undefined,
   conflict: false,
+  slug: '',
+  slugManual: false,
 });
 
 export function reduceEditorState(
@@ -39,12 +42,20 @@ export function reduceEditorState(
       return { ...state, version: action.payload.version };
     case SET_CONFLICT:
       return { ...state, conflict: action.payload.conflict };
+    case SET_SLUG:
+      return {
+        ...state,
+        slug: action.payload.slug,
+        slugManual: action.payload.slugManual,
+      };
     case LOAD_DRAFT:
       return {
         ...state,
         title: action.payload.title,
         content: action.payload.content,
         version: action.payload.version ?? state.version,
+        slug: action.payload.slug ?? state.slug,
+        slugManual: action.payload.slugManual ?? state.slugManual,
       };
   }
 }

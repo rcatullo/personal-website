@@ -5,6 +5,7 @@ export const SET_ACTIVE_TAB = 'SET_ACTIVE_TAB';
 export const SET_SAVE_STATUS = 'SET_SAVE_STATUS';
 export const SET_VERSION = 'SET_VERSION';
 export const SET_CONFLICT = 'SET_CONFLICT';
+export const SET_SLUG = 'SET_SLUG';
 export const LOAD_DRAFT = 'LOAD_DRAFT';
 
 export type EditorTab = 'edit' | 'preview';
@@ -18,6 +19,8 @@ export interface EditorState {
   saveStatus: SaveStatus;
   version: number | undefined;
   conflict: boolean;
+  slug: string;
+  slugManual: boolean;
 }
 
 export type EditorAction =
@@ -28,9 +31,16 @@ export type EditorAction =
   | { type: typeof SET_SAVE_STATUS; payload: { saveStatus: SaveStatus } }
   | { type: typeof SET_VERSION; payload: { version: number | undefined } }
   | { type: typeof SET_CONFLICT; payload: { conflict: boolean } }
+  | { type: typeof SET_SLUG; payload: { slug: string; slugManual: boolean } }
   | {
       type: typeof LOAD_DRAFT;
-      payload: { title: string; content: string; version?: number };
+      payload: {
+        title: string;
+        content: string;
+        version?: number;
+        slug?: string;
+        slugManual?: boolean;
+      };
     };
 
 export const setTitle = (title: string): EditorAction => ({
@@ -68,13 +78,20 @@ export const setConflict = (conflict: boolean): EditorAction => ({
   payload: { conflict },
 });
 
+export const setSlug = (slug: string, slugManual: boolean): EditorAction => ({
+  type: SET_SLUG,
+  payload: { slug, slugManual },
+});
+
 export const loadDraft = (
   title: string,
   content: string,
-  version?: number
+  version?: number,
+  slug?: string,
+  slugManual?: boolean
 ): EditorAction => ({
   type: LOAD_DRAFT,
-  payload: { title, content, version },
+  payload: { title, content, version, slug, slugManual },
 });
 
 export default {
@@ -85,5 +102,6 @@ export default {
   setSaveStatus,
   setVersion,
   setConflict,
+  setSlug,
   loadDraft,
 };

@@ -25,6 +25,7 @@ export function buildSummary(published: boolean, slug: string): PostSummary {
     created_at: '2026-12-19T12:00:00.000Z',
     updated_at: '2026-12-20T12:00:00.000Z',
     version: 1,
+    slug_manual: true,
   };
 }
 

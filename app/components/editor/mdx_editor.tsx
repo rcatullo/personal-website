@@ -19,7 +19,13 @@ interface MdxEditorProps {
   state: EditorState;
   dispatch: Dispatch<EditorAction>;
   onContentChange: (newVal: string) => void;
-  onSaveSuccess?: (id: number, isNew: boolean, version: number) => void;
+  onSaveSuccess?: (
+    id: number,
+    isNew: boolean,
+    version: number,
+    slug: string,
+    slugManual: boolean
+  ) => void;
   onDraftMissing?: () => void;
 }
 
@@ -32,12 +38,19 @@ export function MdxEditor({
 }: MdxEditorProps) {
   const debouncedAutosave = useDebounce((content: string) => {
     editorService.autosave(
-      { title: state.title, content, id: state.id, version: state.version },
+      {
+        title: state.title,
+        content,
+        id: state.id,
+        version: state.version,
+        slug: state.slug,
+        slug_manual: state.slugManual,
+      },
       (status) => dispatch(setSaveStatus(status)),
-      (id, isNew, version) => {
+      (id, isNew, version, slug, slugManual) => {
         dispatch(setVersion(version));
         dispatch(setConflict(false));
-        onSaveSuccess?.(id, isNew, version);
+        onSaveSuccess?.(id, isNew, version, slug, slugManual);
       },
       () => onDraftMissing?.(),
       () => dispatch(setConflict(true))
@@ -65,13 +78,15 @@ export function MdxEditor({
       content: state.content,
       id: state.id,
       version: state.version,
+      slug: state.slug,
+      slug_manual: state.slugManual,
     });
     if (result) {
       dispatch(setVersion(result.version));
       dispatch(setConflict(false));
       dispatch(setSaveStatus('saved'));
     }
-  }, [dispatch, state.title, state.content, state.id, state.version]);
+  }, [dispatch, state.title, state.content, state.id, state.version, state.slug, state.slugManual]);
 
   const handleDiscardAndReload = useCallback(() => {
     editorService.removeLocalBackup(state.id);
