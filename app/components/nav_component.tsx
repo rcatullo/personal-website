@@ -23,6 +23,10 @@ const navItems: Record<string, NavItem> = {
     name: 'stacks',
     href: '/stacks',
   },
+  'contact': {
+    name: 'contact',
+    href: '/contact',
+  },
 }
 
 export function Navbar() {

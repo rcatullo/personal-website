@@ -73,6 +73,7 @@ describe('buildSitemapEntries', () => {
       'https://rcatullo.com/projects',
       'https://rcatullo.com/career',
       'https://rcatullo.com/stacks',
+      'https://rcatullo.com/contact',
       'https://rcatullo.com/stacks/live',
     ]);
     expect(urls.some((url) => url.includes('login'))).toBe(false);

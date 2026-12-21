@@ -76,7 +76,7 @@ export function buildSitemapEntries(
   baseUrl: string,
   today: string
 ) {
-  const routes = ['', '/projects', '/career', '/stacks'].map((route) => ({
+  const routes = ['', '/projects', '/career', '/stacks', '/contact'].map((route) => ({
     url: `${baseUrl}${route}`,
     lastModified: today,
   }));
