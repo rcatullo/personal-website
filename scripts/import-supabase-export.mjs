@@ -2,7 +2,8 @@
 // (content.id == posts.id). Idempotent: re-running upserts the same rows.
 //
 // Usage:
-//   DATABASE_URL=postgresql://... node scripts/import-supabase-export.mjs <export.json>
+//   NEON_DATABASE_URL=postgresql://... node scripts/import-supabase-export.mjs <export.json>
+// (DATABASE_URL is accepted as a fallback.)
 //
 // The export JSON has shape { posts: [...], content: [...] } with the
 // column names from db/schema.sql. Run db/schema.sql first.
@@ -10,13 +11,14 @@ import { readFileSync } from 'node:fs';
 import { neon } from '@neondatabase/serverless';
 
 const file = process.argv[2];
-if (!file || !process.env.DATABASE_URL) {
-  console.error('Usage: DATABASE_URL=... node scripts/import-supabase-export.mjs <export.json>');
+const databaseUrl = process.env.NEON_DATABASE_URL || process.env.DATABASE_URL;
+if (!file || !databaseUrl) {
+  console.error('Usage: NEON_DATABASE_URL=... node scripts/import-supabase-export.mjs <export.json>');
   process.exit(1);
 }
 
 const { posts, content } = JSON.parse(readFileSync(file, 'utf8'));
-const sql = neon(process.env.DATABASE_URL);
+const sql = neon(databaseUrl);
 
 const queries = [
   ...posts.map((p) => sql`
