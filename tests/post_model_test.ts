@@ -100,7 +100,7 @@ describe('createPost', () => {
 });
 
 describe('updatePost', () => {
-  it('should update title, slug and content', async () => {
+  it('should update title and content while keeping the slug stable', async () => {
     const req = await buildAdminRequest();
     const created = await createPost(req, {
       title: 'Draft One',
@@ -113,7 +113,7 @@ describe('updatePost', () => {
       content: 'v2',
       published: true,
     });
-    expect(updated.slug).toBe('draft-two');
+    expect(updated.slug).toBe('draft-one');
     expect(updated.published).toBe(true);
     expect((await postModel.get(created.id))?.markdown).toBe('v2');
   });
@@ -128,6 +128,116 @@ describe('updatePost', () => {
         published: false,
       })
     ).rejects.toThrow('Post not found');
+  });
+});
+
+describe('createPost slug uniqueness', () => {
+  it('should reject a duplicate derived slug with a conflict', async () => {
+    const req = await buildAdminRequest();
+    await expect(
+      createPost(req, { title: 'Hello World', content: 'again', published: true })
+    ).rejects.toMatchObject({ status: 409 });
+  });
+
+  it('should honor an explicit slug', async () => {
+    const req = await buildAdminRequest();
+    const post = await createPost(req, {
+      title: 'Some Title',
+      content: 'body',
+      published: false,
+      slug: 'custom-slug',
+    });
+    expect(post.slug).toBe('custom-slug');
+  });
+
+  it('should reject a duplicate explicit slug with a conflict', async () => {
+    const req = await buildAdminRequest();
+    await expect(
+      createPost(req, {
+        title: 'Other',
+        content: 'body',
+        published: false,
+        slug: 'custom-slug',
+      })
+    ).rejects.toThrow('Slug is already in use: custom-slug');
+  });
+
+  it('should reject a title that derives an invalid slug', async () => {
+    const req = await buildAdminRequest();
+    await expect(
+      createPost(req, { title: '!!!', content: 'body', published: false })
+    ).rejects.toThrow('Slug must be lowercase words separated by hyphens');
+  });
+});
+
+describe('updatePost slug uniqueness', () => {
+  it('should allow keeping its own slug explicitly', async () => {
+    const req = await buildAdminRequest();
+    const created = await createPost(req, {
+      title: 'Own Slug',
+      content: 'v1',
+      published: false,
+    });
+    const updated = await updatePost(req, {
+      id: created.id,
+      title: 'Own Slug Renamed',
+      content: 'v2',
+      published: false,
+      slug: 'own-slug',
+    });
+    expect(updated.slug).toBe('own-slug');
+  });
+
+  it('should allow an explicit slug change to a free slug', async () => {
+    const req = await buildAdminRequest();
+    const created = await createPost(req, {
+      title: 'Movable',
+      content: 'v1',
+      published: false,
+    });
+    const updated = await updatePost(req, {
+      id: created.id,
+      title: 'Movable',
+      content: 'v1',
+      published: false,
+      slug: 'moved-slug',
+    });
+    expect(updated.slug).toBe('moved-slug');
+  });
+
+  it('should reject taking another post slug with a conflict', async () => {
+    const req = await buildAdminRequest();
+    const created = await createPost(req, {
+      title: 'Thief',
+      content: 'v1',
+      published: false,
+    });
+    await expect(
+      updatePost(req, {
+        id: created.id,
+        title: 'Thief',
+        content: 'v1',
+        published: false,
+        slug: 'hello-world',
+      })
+    ).rejects.toMatchObject({ status: 409 });
+  });
+});
+
+describe('postModel.add slug uniqueness', () => {
+  it('should reject a duplicate slug at the database level', async () => {
+    const now = new Date().toISOString();
+    await expect(
+      postModel.add({
+        title: 'Copy',
+        slug: 'first',
+        published: false,
+        published_at: now,
+        created_at: now,
+        updated_at: now,
+        markdown: '',
+      })
+    ).rejects.toThrow();
   });
 });
 

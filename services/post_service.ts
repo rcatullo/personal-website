@@ -59,7 +59,7 @@ import type { Post } from 'models/post_model';
 import { getAuthToken } from 'external/external_next_auth_token';
 import { getAdminEmail, getNextAuthSecret } from 'external/external_config';
 import { slugify } from 'app/utils/slugify_util';
-import { NotFoundError, ServiceError, UnauthorizedError, ValidationError } from './service_errors';
+import { ConflictError, NotFoundError, ServiceError, UnauthorizedError, ValidationError } from './service_errors';
 
 export interface PostSummary {
   id: number;
@@ -121,6 +121,7 @@ interface PostInput {
   title: string;
   content: string;
   published: boolean;
+  slug?: string;
 }
 
 export function checkIsRecord(value: unknown): value is Record<string, unknown> {
@@ -179,10 +180,67 @@ export function validatePostInput(
   }
 
   const validated: PostInput = { title, content, published };
+  if (slug !== undefined) {
+    validated.slug = slug as string;
+  }
   if (requireId || id !== undefined) {
     validated.id = validateId(id);
   }
   return validated;
+}
+
+export function validateSlug(slug: string): string {
+  if (slug.length > MAX_SLUG_LENGTH || !SLUG_PATTERN.test(slug)) {
+    throw new ValidationError(
+      'Slug must be lowercase words separated by hyphens'
+    );
+  }
+  return slug;
+}
+
+export async function validateSlugIsAvailable(
+  slug: string,
+  excludeId?: number
+): Promise<void> {
+  const existing = await postModel.getBySlug(slug);
+  if (existing && existing.id !== excludeId) {
+    throw new ConflictError(`Slug is already in use: ${slug}`);
+  }
+}
+
+export function checkIsUniqueViolation(error: unknown): boolean {
+  return (
+    checkIsRecord(error) &&
+    (error.code === '23505' ||
+      (typeof error.message === 'string' &&
+        error.message.includes('unique constraint')))
+  );
+}
+
+export async function addPostCatchingConflict(
+  post: Omit<Post, 'id'>
+): Promise<Post> {
+  try {
+    return await postModel.add(post);
+  } catch (error) {
+    if (checkIsUniqueViolation(error)) {
+      throw new ConflictError(`Slug is already in use: ${post.slug}`);
+    }
+    throw error;
+  }
+}
+
+export async function updatePostCatchingConflict(
+  post: Post
+): Promise<Post | null> {
+  try {
+    return await postModel.update(post);
+  } catch (error) {
+    if (checkIsUniqueViolation(error)) {
+      throw new ConflictError(`Slug is already in use: ${post.slug}`);
+    }
+    throw error;
+  }
 }
 
 export async function createPost(
@@ -190,12 +248,14 @@ export async function createPost(
   input: unknown
 ): Promise<PostSummary> {
   await requireAdmin(req);
-  const { title, content, published } = validatePostInput(input);
+  const { title, content, published, slug } = validatePostInput(input);
+  const postSlug = validateSlug(slug ?? slugify(title));
+  await validateSlugIsAvailable(postSlug);
 
   const now = new Date().toISOString();
-  const post = await postModel.add({
+  const post = await addPostCatchingConflict({
     title,
-    slug: slugify(title),
+    slug: postSlug,
     published,
     published_at: now,
     created_at: now,
@@ -212,7 +272,7 @@ export async function updatePost(
   input: unknown
 ): Promise<PostSummary> {
   await requireAdmin(req);
-  const { id, title, content, published } = validatePostInput(input, {
+  const { id, title, content, published, slug } = validatePostInput(input, {
     requireId: true,
   });
 
@@ -220,12 +280,14 @@ export async function updatePost(
   if (!existing) {
     throw new NotFoundError('Post not found');
   }
+  const postSlug = validateSlug(slug ?? existing.slug);
+  await validateSlugIsAvailable(postSlug, existing.id);
 
   const now = new Date().toISOString();
-  const post = await postModel.update({
+  const post = await updatePostCatchingConflict({
     id: existing.id,
     title,
-    slug: slugify(title),
+    slug: postSlug,
     published,
 
     published_at:

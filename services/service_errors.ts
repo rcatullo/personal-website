@@ -27,3 +27,9 @@ export class NotFoundError extends ServiceError {
     super(message, 404);
   }
 }
+
+export class ConflictError extends ServiceError {
+  constructor(message = 'Conflict') {
+    super(message, 409);
+  }
+}
