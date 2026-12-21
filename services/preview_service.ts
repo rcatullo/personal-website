@@ -1,5 +1,24 @@
 import type { ReactNode } from 'react';
 import type { MarkdownPreviewState } from 'state/preview_state_actions';
+import { ValidationError } from './service_errors';
+
+export const MAX_PREVIEW_CONTENT_LENGTH = 200_000;
+
+export function validatePreviewContent(input: unknown): string {
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) {
+    throw new ValidationError('Request body must be a JSON object');
+  }
+  const { content } = input as Record<string, unknown>;
+  if (typeof content !== 'string') {
+    throw new ValidationError('Content is required');
+  }
+  if (content.length > MAX_PREVIEW_CONTENT_LENGTH) {
+    throw new ValidationError(
+      `Content must be at most ${MAX_PREVIEW_CONTENT_LENGTH} characters`
+    );
+  }
+  return content;
+}
 
 export async function renderPreview(
   content: string,

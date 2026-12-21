@@ -18,6 +18,7 @@ interface MdxEditorProps {
   dispatch: Dispatch<EditorAction>;
   onContentChange: (newVal: string) => void;
   onSaveSuccess?: (id: number, isNew: boolean) => void;
+  onDraftMissing?: () => void;
 }
 
 export function MdxEditor({
@@ -25,12 +26,14 @@ export function MdxEditor({
   dispatch,
   onContentChange,
   onSaveSuccess,
+  onDraftMissing,
 }: MdxEditorProps) {
   const debouncedAutosave = useDebounce((content: string) => {
     editorService.autosave(
       { title: state.title, content, id: state.id },
       (status) => dispatch(setSaveStatus(status)),
-      (id, isNew) => onSaveSuccess?.(id, isNew)
+      (id, isNew) => onSaveSuccess?.(id, isNew),
+      () => onDraftMissing?.()
     );
   }, editorService.AUTOSAVE_DELAY_MS);
 

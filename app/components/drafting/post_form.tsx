@@ -33,8 +33,10 @@ export function PostForm({ params }: PostFormProps) {
     if (state.id) {
 
       editorService.loadDraft(state.id).then((draft) => {
-        if (draft) {
+        if (draft.kind === 'loaded') {
           dispatch(loadDraft(draft.title, draft.content));
+        } else if (draft.kind === 'missing') {
+          dispatch(setId(undefined));
         }
       });
     }
@@ -75,6 +77,7 @@ export function PostForm({ params }: PostFormProps) {
             router.push(`/stacks/new-post/${newId}`);
           }
         }}
+        onDraftMissing={() => dispatch(setId(undefined))}
       />
       <Actions
         params={{
