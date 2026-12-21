@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { checkConnection } from 'models/db_helpers';
+import { checkConnection } from 'models/db';
 import { writeError } from 'external/external_logger';
 import {
   HEALTH_LIMIT,

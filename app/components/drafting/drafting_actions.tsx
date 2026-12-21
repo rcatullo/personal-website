@@ -38,7 +38,7 @@ export const DraftButton = ({params, setId, setVersion}: { params: ActionParams,
     const router = useRouter();
     return (
         <IconButton title={params.draft ? 'Save Draft' : 'Convert to Draft'} onClick={async () => {
-                const outcome = await editorService.handleDraftButton({
+                const outcome = await editorService.saveOrUnpublishDraft({
                     id: params.id,
                     title: params.title!,
                     content: params.content!,

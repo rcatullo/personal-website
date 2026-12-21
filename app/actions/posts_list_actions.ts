@@ -1,3 +1,6 @@
+export const SET_LIST = 'SET_LIST';
+export const SET_PAGE = 'SET_PAGE';
+
 import type { PostListItem } from 'services/posts_list_service';
 
 export interface PostsListState {
@@ -9,9 +12,9 @@ export interface PostsListState {
 }
 
 export type PostsListAction =
-  | { type: 'setList'; payload: PostsListState }
+  | { type: typeof SET_LIST; payload: PostsListState }
   | {
-      type: 'setPage';
+      type: typeof SET_PAGE;
       payload: {
         currentPage: number;
         paginatedPosts: PostListItem[];
@@ -20,13 +23,18 @@ export type PostsListAction =
     };
 
 export const setList = (payload: PostsListState): PostsListAction => ({
-  type: 'setList',
+  type: SET_LIST,
   payload,
 });
 
 export const setPage = (
-  payload: Extract<PostsListAction, { type: 'setPage' }>['payload']
+  payload: Extract<PostsListAction, { type: typeof SET_PAGE }>['payload']
 ): PostsListAction => ({
-  type: 'setPage',
+  type: SET_PAGE,
   payload,
 });
+
+export default {
+  setList,
+  setPage,
+};

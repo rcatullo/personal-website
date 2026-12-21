@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { MarkdownPreviewState } from 'state/preview_state_actions';
+import type { MarkdownPreviewState } from 'app/actions/preview_actions';
 import { ValidationError } from './service_errors';
 
 export const MAX_PREVIEW_CONTENT_LENGTH = 200_000;

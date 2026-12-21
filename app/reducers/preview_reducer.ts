@@ -1,9 +1,10 @@
+import { SET_PREVIEW } from 'app/actions/preview_actions';
 import type {
   MarkdownPreviewAction,
   MarkdownPreviewState,
-} from './preview_state_actions';
+} from 'app/actions/preview_actions';
 
-export const initialMarkdownPreviewState: MarkdownPreviewState = {
+export const initialState: MarkdownPreviewState = {
   renderedContent: null,
   isLoading: true,
   error: null,
@@ -14,7 +15,7 @@ export function reducePreviewState(
   action: MarkdownPreviewAction
 ): MarkdownPreviewState {
   switch (action.type) {
-    case 'setPreview':
+    case SET_PREVIEW:
       return {
         renderedContent: action.payload.renderedContent,
         isLoading: action.payload.isLoading,
@@ -22,3 +23,5 @@ export function reducePreviewState(
       };
   }
 }
+
+export default reducePreviewState;

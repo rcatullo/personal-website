@@ -33,9 +33,6 @@
       ],
       "services/*": [
         "services/*"
-      ],
-      "state/*": [
-        "state/*"
       ]
     },
     "incremental": true,

@@ -6,8 +6,8 @@ import Pagination from './ui/ui_pagination';
 import { PostListRow } from './ui/ui_post_list_row';
 import * as postsListService from 'services/posts_list_service';
 import type { PostListItem } from 'services/posts_list_service';
-import { setList, setPage } from 'state/posts_list_state_actions';
-import { reducePostsListState } from 'state/posts_list_state_reducer';
+import { setList, setPage } from 'app/actions/posts_list_actions';
+import { reducePostsListState } from 'app/reducers/posts_list_reducer';
 
 export default function Posts({ params }: { params: PostListItem[] }) {
   const [state, dispatch] = useReducer(

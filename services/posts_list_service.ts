@@ -1,6 +1,6 @@
 import { notifyError } from 'external/external_toast';
 import { writeError } from 'external/external_logger';
-import type { PostsListState } from 'state/posts_list_state_actions';
+import type { PostsListState } from 'app/actions/posts_list_actions';
 
 export interface PostListItem {
   id: number;

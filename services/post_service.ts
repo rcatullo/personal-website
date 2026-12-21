@@ -58,7 +58,7 @@ import * as postModel from 'models/post_model';
 import type { Post } from 'models/post_model';
 import { getAuthToken } from 'external/external_next_auth_token';
 import { getAdminEmail, getNextAuthSecret } from 'external/external_config';
-import { slugify } from 'app/utils/slugify_util';
+import { slugify } from 'app/utils/slugify';
 import { ConflictError, NotFoundError, ServiceError, UnauthorizedError, ValidationError } from './service_errors';
 
 export interface PostSummary {
@@ -127,7 +127,7 @@ interface PostInput {
   expected_version?: number;
 }
 
-export function checkIsRecord(value: unknown): value is Record<string, unknown> {
+export function checkIsObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
@@ -142,7 +142,7 @@ export function validatePostInput(
   input: unknown,
   { requireId = false }: { requireId?: boolean } = {}
 ): PostInput {
-  if (!checkIsRecord(input)) {
+  if (!checkIsObject(input)) {
     throw new ValidationError('Request body must be a JSON object');
   }
 
@@ -225,7 +225,7 @@ export async function validateSlugIsAvailable(
 
 export function checkIsUniqueViolation(error: unknown): boolean {
   return (
-    checkIsRecord(error) &&
+    checkIsObject(error) &&
     (error.code === '23505' ||
       (typeof error.message === 'string' &&
         error.message.includes('unique constraint')))
@@ -342,7 +342,7 @@ export async function removePost(
   input: unknown
 ): Promise<void> {
   await requireAdmin(req);
-  const id = validateId(checkIsRecord(input) ? input.id : undefined);
+  const id = validateId(checkIsObject(input) ? input.id : undefined);
   const existing = await postModel.get(id);
   await postModel.remove(id);
   revalidatePaths([

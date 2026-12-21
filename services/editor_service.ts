@@ -1,6 +1,6 @@
 import { notifyError } from 'external/external_toast';
 import { writeError } from 'external/external_logger';
-import type { SaveStatus } from 'state/editor_state_actions';
+import type { SaveStatus } from 'app/actions/editor_actions';
 
 export const AUTOSAVE_DELAY_MS = 1000;
 
@@ -99,7 +99,7 @@ export function checkBackupIsNewer(
   return new Date(backup.saved_at).getTime() > new Date(serverUpdatedAt).getTime();
 }
 
-export function getDraftSource(
+export function getDraftOrigin(
   server: { title: string; content: string; updated_at?: string },
   backup: LocalDraftBackup | null
 ): 'local' | 'server' {
@@ -305,7 +305,7 @@ export type DraftButtonOutcome =
   | { kind: 'unpublished'; id: number }
   | { kind: 'failed' };
 
-export async function handleDraftButton(
+export async function saveOrUnpublishDraft(
   post: EditorPost & { draft: boolean }
 ): Promise<DraftButtonOutcome> {
   if (!post.draft) {

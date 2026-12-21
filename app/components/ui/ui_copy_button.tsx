@@ -7,7 +7,7 @@ interface CopyButtonProps {
     textToCopy: string;
 }
 
-export const handleCopy = async (textToCopy: string, setCopied: React.Dispatch<React.SetStateAction<boolean>>) => {
+export const copyToClipboard = async (textToCopy: string, setCopied: React.Dispatch<React.SetStateAction<boolean>>) => {
     try {
         await navigator.clipboard.writeText(textToCopy);
         setCopied(true);
@@ -22,7 +22,7 @@ const CopyButton: React.FC<CopyButtonProps> = ({ textToCopy }) => {
 
     return (
         <button
-            onClick={() => handleCopy(textToCopy, setCopied)}
+            onClick={() => copyToClipboard(textToCopy, setCopied)}
             className="absolute top-2 right-2 border p-1 rounded transition-opacity opacity-0 group-hover:opacity-100"
             title="Copy code"
         >

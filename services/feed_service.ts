@@ -18,7 +18,7 @@ export function formatXml(value: string): string {
     .replace(/'/g, '&apos;');
 }
 
-export function buildFeedItemXml(item: FeedItem, baseUrl: string): string {
+export function buildFeedEntryXml(item: FeedItem, baseUrl: string): string {
   const link = `${baseUrl}/stacks/${item.slug}`;
   return [
     '<item>',
@@ -46,7 +46,7 @@ export function buildRssFeed(items: FeedItem[], baseUrl: string): string {
     '<language>en-us</language>',
     `<lastBuildDate>${lastBuildDate}</lastBuildDate>`,
     `<atom:link href="${formatXml(baseUrl)}/rss.xml" rel="self" type="application/rss+xml"/>`,
-    ...items.map((item) => buildFeedItemXml(item, baseUrl)),
+    ...items.map((item) => buildFeedEntryXml(item, baseUrl)),
     '</channel>',
     '</rss>',
   ].join('');

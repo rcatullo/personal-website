@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  checkIsRecord,
+  checkIsObject,
   checkIsUniqueViolation,
   convertPostToSummary,
   validateId,
@@ -8,14 +8,14 @@ import {
   validateSlug,
 } from 'services/post_service';
 import { ConflictError, ValidationError } from 'services/service_errors';
-import { formatDate } from 'app/utils/date_util';
-import { slugify } from 'app/utils/slugify_util';
+import { formatDate } from 'app/utils/format_date';
+import { slugify } from 'app/utils/slugify';
 import {
   buildPlaceholders,
   buildWhereClause,
   validateColumns,
   validateTable,
-} from 'models/db_helpers';
+} from 'models/db';
 
 describe('validateId', () => {
   it('should return a positive integer id', () => {
@@ -30,14 +30,14 @@ describe('validateId', () => {
   });
 });
 
-describe('checkIsRecord', () => {
+describe('checkIsObject', () => {
   it('should return true for a plain object', () => {
-    expect(checkIsRecord({ title: 'T' })).toBe(true);
+    expect(checkIsObject({ title: 'T' })).toBe(true);
   });
 
   it('should return false for arrays and null', () => {
-    expect(checkIsRecord([])).toBe(false);
-    expect(checkIsRecord(null)).toBe(false);
+    expect(checkIsObject([])).toBe(false);
+    expect(checkIsObject(null)).toBe(false);
   });
 });
 

@@ -1,5 +1,5 @@
 import { listPublishedPosts, readPublishedPostBySlug } from 'services/post_service'
-import { formatDate } from 'app/utils/date_util'
+import { formatDate } from 'app/utils/format_date'
 import { baseUrl } from 'app/sitemap'
 import { CustomMDX } from 'app/components/mdx_component'
 import Actions from 'app/components/drafting/drafting_actions'

@@ -1,7 +1,7 @@
 import { encode } from 'next-auth/jwt';
 import { NextRequest } from 'next/server';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { getSqlClient } from 'models/db_helpers';
+import { getSqlClient } from 'models/db';
 import * as postModel from 'models/post_model';
 import {
   createPost,
