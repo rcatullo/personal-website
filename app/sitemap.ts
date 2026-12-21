@@ -1,14 +1,14 @@
-import { getPosts } from 'app/utils/db/get-utils'
+import { listPublishedPosts } from 'services/post-service'
 
 export const baseUrl = 'https://rcatullo.com'
 
 export default async function sitemap() {
-  let blogs = (await getPosts()).map((post) => ({
-    url: `${baseUrl}/blog/${post.slug}`,
+  let blogs = (await listPublishedPosts()).map((post) => ({
+    url: `${baseUrl}/stacks/${post.slug}`,
     lastModified: post.created_at,
   }))
 
-  let routes = ['', '/blog'].map((route) => ({
+  let routes = ['', '/stacks'].map((route) => ({
     url: `${baseUrl}${route}`,
     lastModified: new Date().toISOString().split('T')[0],
   }))
