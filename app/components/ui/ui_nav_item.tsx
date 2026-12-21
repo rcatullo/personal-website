@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useSession, signIn, signOut } from "external/external_next_auth_client";
+import { useSession, signOut } from "external/external_next_auth_client";
 import { GradientHoverText } from "./ui_gradient_hover_text";
 
 export function NavLinkItem({ name, href }: { name: string, href: string }) {
@@ -26,7 +26,7 @@ export function NavbarAuth() {
       {session ? (
         <NavActionButton onClick={() => signOut()}>logout</NavActionButton>
       ) : (
-        <NavActionButton onClick={() => signIn()}>login</NavActionButton>
+        <NavLinkItem name="login" href="/login" />
       )}
     </div>
   );

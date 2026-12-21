@@ -16,6 +16,9 @@ export const authHandler = NextAuth({
       clientSecret: getGoogleClientSecret() as string,
     }),
   ],
+  pages: {
+    signIn: '/login',
+  },
   session: {
     strategy: 'jwt',
   },
