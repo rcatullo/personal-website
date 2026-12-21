@@ -10,7 +10,7 @@ export default async function sitemap() {
     lastModified: post.created_at,
   }))
 
-  let routes = ['', '/stacks'].map((route) => ({
+  let routes = ['', '/projects', '/career', '/stacks'].map((route) => ({
     url: `${baseUrl}${route}`,
     lastModified: new Date().toISOString().split('T')[0],
   }))
