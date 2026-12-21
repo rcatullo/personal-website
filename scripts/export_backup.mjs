@@ -15,6 +15,7 @@ export const BACKUP_TABLES = {
     'slug_manual',
   ],
   post_redirects: ['id', 'old_slug', 'post_id', 'created_at'],
+  contact_messages: ['id', 'name', 'email', 'message', 'created_at'],
   schema_migrations: ['id', 'applied_at'],
 };
 

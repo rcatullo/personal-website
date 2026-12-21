@@ -151,7 +151,7 @@ existing code, fix the code, not the rule, unless Ryan says otherwise.
 
 ## Backup and restore
 
-- `pnpm backup --out <file>` exports `posts`, `post_redirects`, and
+- `pnpm backup --out <file>` exports `posts`, `post_redirects`, `contact_messages`, and
   `schema_migrations` as JSON through the allowlist in
   `scripts/export_backup.mjs`; add new tables and columns there when the
   schema grows. Backups contain drafts: never commit one.
