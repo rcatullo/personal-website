@@ -7,9 +7,15 @@ export const metadata = {
   description: 'A series of math blog posts.',
 }
 
-export const revalidate = 0;
+export const revalidate = 3600;
 export default async function Page() {
-  const posts = await listPublishedPosts();
+  let posts;
+  try {
+    posts = await listPublishedPosts();
+  } catch (err) {
+    console.error(err);
+    posts = [];
+  }
 
   if (!posts || posts.length === 0) {
     return <p className="text-muted dark:text-muted-on-dark">No posts found.</p>
