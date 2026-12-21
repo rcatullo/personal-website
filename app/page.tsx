@@ -6,11 +6,11 @@ import { writeError } from 'external/external_logger';
 
 export const metadata = {
   title: { absolute: 'Ryan Catullo' },
-  description: 'Ryan Catullo — mathematics and computer science at Stanford, machine learning, and writing on pure mathematics.',
+  description: 'Ryan Catullo — software engineer at Prelim in Boston, Stanford mathematics and computer science, writing on pure mathematics and machine learning.',
   alternates: { canonical: '/' },
   openGraph: {
     title: 'Ryan Catullo',
-    description: 'Mathematics and computer science at Stanford, machine learning, and writing on pure mathematics.',
+    description: 'Software engineer at Prelim in Boston. Stanford mathematics and computer science.',
     url: '/',
     siteName: 'Ryan Catullo',
     locale: 'en_US',
@@ -19,7 +19,7 @@ export const metadata = {
   twitter: {
     card: 'summary',
     title: 'Ryan Catullo',
-    description: 'Mathematics and computer science at Stanford, machine learning, and writing on pure mathematics.',
+    description: 'Software engineer at Prelim in Boston. Stanford mathematics and computer science.',
   },
 };
 
@@ -52,7 +52,7 @@ export default async function Page() {
         Ryan Catullo
       </h1>
       <h2 className="mb-8 text-xl tracking-tight">
-        Mathematics and Computer Science @ Stanford University
+        Software Engineer @ Prelim · Boston
       </h2>
       <article className="prose">
         { renderedBio }

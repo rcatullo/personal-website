@@ -15,6 +15,10 @@ const navItems: Record<string, NavItem> = {
     name: 'projects',
     href: '/projects',
   },
+  'career': {
+    name: 'career',
+    href: '/career',
+  },
   'stacks': {
     name: 'stacks',
     href: '/stacks',
