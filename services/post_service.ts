@@ -1,5 +1,6 @@
 import { MUTATION_LIMIT, checkRateLimit, getClientIp } from 'external/external_rate_limit';
 import { NextResponse } from 'next/server';
+import { revalidatePaths } from 'external/external_cache';
 const MAX_BODY_BYTES = 256 * 1024;
 
 export function buildErrorResponse(error: unknown, context: string): NextResponse {
@@ -196,6 +197,7 @@ export async function createPost(
     updated_at: now,
   });
   await contentModel.add({ id: post.id, markdown: content });
+  revalidatePaths(['/', '/stacks', `/stacks/${post.slug}`, '/sitemap.xml']);
 
   return convertPostToSummary(post);
 }
@@ -230,6 +232,7 @@ export async function updatePost(
     throw new NotFoundError('Post not found');
   }
   await contentModel.update({ id: post.id, markdown: content });
+  revalidatePaths(['/', '/stacks', `/stacks/${existing.slug}`, `/stacks/${post.slug}`, '/sitemap.xml']);
 
   return convertPostToSummary(post);
 }
@@ -240,7 +243,14 @@ export async function removePost(
 ): Promise<void> {
   await requireAdmin(req);
   const id = validateId(checkIsRecord(input) ? input.id : undefined);
+  const existing = await postModel.get(id);
   await postModel.remove(id);
+  revalidatePaths([
+    '/',
+    '/stacks',
+    ...(existing ? [`/stacks/${existing.slug}`] : []),
+    '/sitemap.xml',
+  ]);
 }
 
 export async function listPosts(

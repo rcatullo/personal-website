@@ -2,10 +2,10 @@ import path from 'node:path';
 
 export const verbs = [
   'add', 'autosave', 'build', 'check', 'compile', 'compute', 'convert', 'create',
-  'delete', 'draft', 'fetch', 'find', 'format', 'generate', 'get',
+  'delete', 'draft', 'extract', 'fetch', 'find', 'format', 'generate', 'get',
   'handle', 'highlight', 'is', 'lint', 'list', 'load', 'notify', 'paginate',
   'parse', 'prune', 'publish', 'read', 'reduce', 'remove', 'render',
-  'require', 'save', 'set', 'slugify', 'unpublish', 'update', 'use',
+  'refresh', 'require', 'revalidate', 'save', 'set', 'slugify', 'unpublish', 'update', 'use',
   'validate', 'write',
 ];
 

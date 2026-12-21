@@ -1,6 +1,5 @@
 import './global_styles.css'
 import type { Metadata } from 'next'
-import { headers } from 'next/headers'
 import { sansFont, monoFont } from 'external/external_fonts'
 import { Navbar } from './components/nav_component'
 import { AnalyticsScripts } from 'external/external_analytics'
@@ -37,13 +36,12 @@ export const metadata: Metadata = {
   },
 }
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
 
-  await headers()
   return (
     <html
       lang="en"

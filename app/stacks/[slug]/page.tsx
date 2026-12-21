@@ -3,7 +3,6 @@ import { formatDate } from 'app/utils/date_util'
 import { baseUrl } from 'app/sitemap'
 import { CustomMDX } from 'app/components/mdx_component'
 import Actions from 'app/components/drafting/drafting_actions'
-import { headers } from 'next/headers'
 
 export async function generateStaticParams() {
   try {
@@ -14,7 +13,7 @@ export async function generateStaticParams() {
   }
 }
 
-export const revalidate = 0;
+export const revalidate = 3600;
 
 export default async function Page({ params }) {
 
@@ -31,12 +30,10 @@ export default async function Page({ params }) {
     return <p className="text-muted dark:text-muted-on-dark">Not found.</p>
   }
 
-    const nonce = (await headers()).get('x-nonce') ?? undefined
     return (
         <section>
             <script
             type="application/ld+json"
-            nonce={nonce}
             suppressHydrationWarning
             dangerouslySetInnerHTML={{
                 __html: JSON.stringify({

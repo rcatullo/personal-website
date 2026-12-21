@@ -3,7 +3,7 @@ import Posts from 'app/components/posts_component'
 import { listPublishedPosts } from 'services/post_service';
 import { CustomMDX } from 'app/components/mdx_component';
 
-export const revalidate = 0;
+export const revalidate = 3600;
 
 export default async function Page() {
 
