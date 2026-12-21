@@ -1,7 +1,7 @@
 import fs from 'fs/promises'
-import Posts from 'app/components/posts'
-import { listPublishedPosts } from 'services/post-service';
-import { CustomMDX } from 'app/components/mdx';
+import Posts from 'app/components/posts_component'
+import { listPublishedPosts } from 'services/post_service';
+import { CustomMDX } from 'app/components/mdx_component';
 
 export const revalidate = 0;
 
@@ -23,7 +23,6 @@ export default async function Page() {
     console.error(err);
     posts = [];
   }
-
 
     return (
     <section>

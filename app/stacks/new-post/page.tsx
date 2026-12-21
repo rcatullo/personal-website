@@ -1,4 +1,4 @@
-import { PostForm } from '../../components/drafting/post-form';
+import { PostForm } from '../../components/drafting/post_form';
 
 export const revalidate = 0;
 
