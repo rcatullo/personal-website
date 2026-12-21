@@ -59,11 +59,6 @@ export default function Page() {
         Product engineering, TypeScript and React, backend systems, machine
         learning, algebraic geometry, and theoretical computer science.
       </p>
-      <h2 className="text-xl mb-2">Contact</h2>
-      <p className="mb-8">
-        The best way to reach me is by email at{' '}
-        <a className="underline" href="mailto:rcatullo@alumni.stanford.edu">rcatullo@alumni.stanford.edu</a>.
-      </p>
     </section>
   )
 }
