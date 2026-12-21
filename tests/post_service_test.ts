@@ -98,6 +98,7 @@ describe('convertPostToSummary', () => {
       published: true,
       published_at: '2026-01-01T00:00:00.000Z',
       created_at: '2026-01-01T00:00:00.000Z',
+      markdown: 'body',
       updated_at: '2026-01-02T00:00:00.000Z',
     });
     expect(summary).toEqual({
@@ -160,7 +161,6 @@ describe('buildWhereClause', () => {
 describe('validateTable', () => {
   it('should accept known tables', () => {
     expect(() => validateTable('posts')).not.toThrow();
-    expect(() => validateTable('content')).not.toThrow();
   });
 
   it('should reject unknown tables', () => {
@@ -170,7 +170,7 @@ describe('validateTable', () => {
 
 describe('validateColumns', () => {
   it('should accept known columns', () => {
-    expect(() => validateColumns('content', ['id', 'markdown'])).not.toThrow();
+    expect(() => validateColumns('posts', ['id', 'markdown'])).not.toThrow();
   });
 
   it('should reject injection-shaped columns', () => {

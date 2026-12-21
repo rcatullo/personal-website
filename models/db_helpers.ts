@@ -10,8 +10,8 @@ const TABLES = {
     'published_at',
     'created_at',
     'updated_at',
+    'markdown',
   ],
-  content: ['id', 'markdown'],
 } as const;
 
 export type Table = keyof typeof TABLES;
