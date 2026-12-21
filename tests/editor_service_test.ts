@@ -104,6 +104,8 @@ describe('loadDraft', () => {
       content: 'C',
       version: 1,
       updated_at: '',
+      slug: '',
+      slug_manual: false,
     });
   });
 
@@ -226,7 +228,7 @@ describe('saveOrUnpublishDraft', () => {
       .reply(201, { success: true, data: { id: 9 } });
     expect(
       await saveOrUnpublishDraft({ title: 'T', content: 'C', draft: true })
-    ).toEqual({ kind: 'saved', id: 9, version: 1 });
+    ).toEqual({ kind: 'saved', id: 9, version: 1, slug: '', slug_manual: false });
   });
 
   it('should unpublish when the post is published', async () => {
@@ -426,6 +428,8 @@ describe('saveDraft conflict', () => {
       id: 7,
       version: 3,
       updated_at: '2026-12-20T00:00:00.000Z',
+      slug: '',
+      slug_manual: false,
     });
     expect(readLocalBackup(7)).toBeNull();
   });
@@ -481,5 +485,57 @@ describe('autosave conflict', () => {
     expect(statuses).toEqual(['saving', 'conflict']);
     expect(conflict).toBe(true);
     expect(readLocalBackup(7)?.content).toBe('Mine');
+  });
+});
+
+import { buildDraftSlug } from 'services/editor_service';
+
+describe('buildDraftSlug', () => {
+  it('should derive the slug from the title', () => {
+    expect(buildDraftSlug('Hello World')).toBe('hello-world');
+  });
+});
+
+describe('writePost slug', () => {
+  it('should send a manual slug and return the saved slug', async () => {
+    const scope = nock(origin)
+      .put('/api/posts', {
+        title: 'Hello',
+        content: 'Body',
+        id: 7,
+        published: false,
+        slug: 'custom',
+      })
+      .reply(200, {
+        success: true,
+        data: { id: 7, version: 2, slug: 'custom', slug_manual: true },
+      });
+    const result = await writePost(
+      { title: 'Hello', content: 'Body', id: 7, slug: 'custom', slug_manual: true },
+      false
+    );
+    expect(result.slug).toBe('custom');
+    expect(result.slug_manual).toBe(true);
+    expect(scope.isDone()).toBe(true);
+  });
+
+  it('should omit a derived slug so the server follows the title', async () => {
+    const scope = nock(origin)
+      .put('/api/posts', {
+        title: 'Hello There',
+        content: 'Body',
+        id: 7,
+        published: false,
+      })
+      .reply(200, {
+        success: true,
+        data: { id: 7, version: 2, slug: 'hello-there', slug_manual: false },
+      });
+    const result = await writePost(
+      { title: 'Hello There', content: 'Body', id: 7, slug: 'hello', slug_manual: false },
+      false
+    );
+    expect(result.slug).toBe('hello-there');
+    expect(scope.isDone()).toBe(true);
   });
 });

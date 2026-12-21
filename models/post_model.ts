@@ -10,6 +10,7 @@ export type Post = {
   updated_at: string;
   markdown: string;
   version: number;
+  slug_manual: boolean;
 };
 
 const TABLE = 'posts';
@@ -27,6 +28,7 @@ export function convertRowToPost(row: db.Row): Post {
     updated_at: convertToIso(row.updated_at),
     markdown: String(row.markdown ?? ''),
     version: Number(row.version ?? 1),
+    slug_manual: Boolean(row.slug_manual),
   };
 }
 

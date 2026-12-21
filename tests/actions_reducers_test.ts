@@ -6,6 +6,7 @@ import {
   setId,
   setConflict,
   setSaveStatus,
+  setSlug,
   setTitle,
   setVersion,
 } from 'app/actions/editor_actions';
@@ -42,6 +43,8 @@ describe('reduceEditorState', () => {
       saveStatus: 'saved',
       version: undefined,
       conflict: false,
+      slug: '',
+      slugManual: false,
     });
   });
 
@@ -74,6 +77,8 @@ describe('createInitialEditorState', () => {
       saveStatus: 'idle',
       version: undefined,
       conflict: false,
+      slug: '',
+      slugManual: false,
     });
   });
 });
@@ -124,5 +129,26 @@ describe('reducePreviewState', () => {
       isLoading: false,
       error: null,
     });
+  });
+});
+
+describe('setSlug', () => {
+  it('should assign slug and manual flag', () => {
+    const state = reduceEditorState(
+      createInitialEditorState(),
+      setSlug('my-slug', true)
+    );
+    expect(state.slug).toBe('my-slug');
+    expect(state.slugManual).toBe(true);
+  });
+
+  it('should assign slug fields from loadDraft', () => {
+    const state = reduceEditorState(
+      createInitialEditorState(7),
+      loadDraft('T', 'C', 2, 't-slug', true)
+    );
+    expect(state.slug).toBe('t-slug');
+    expect(state.slugManual).toBe(true);
+    expect(state.version).toBe(2);
   });
 });

@@ -1,6 +1,7 @@
 import { notifyError } from 'external/external_toast';
 import { writeError } from 'external/external_logger';
 import type { SaveStatus } from 'app/actions/editor_actions';
+import { slugify } from 'app/utils/slugify';
 
 export const AUTOSAVE_DELAY_MS = 1000;
 
@@ -21,12 +22,20 @@ export interface EditorPost {
   content: string;
   id?: number;
   version?: number;
+  slug?: string;
+  slug_manual?: boolean;
+}
+
+export function buildDraftSlug(title: string): string {
+  return slugify(title);
 }
 
 export interface WritePostResult {
   id: number;
   version: number;
   updated_at: string;
+  slug: string;
+  slug_manual: boolean;
 }
 
 export interface LocalDraftBackup {
@@ -34,6 +43,8 @@ export interface LocalDraftBackup {
   title: string;
   content: string;
   version?: number;
+  slug?: string;
+  slug_manual?: boolean;
   saved_at: string;
 }
 
@@ -52,6 +63,8 @@ export function writeLocalBackup(
   };
   if (post.id !== undefined) backup.id = Number(post.id);
   if (post.version !== undefined) backup.version = post.version;
+  if (post.slug !== undefined) backup.slug = post.slug;
+  if (post.slug_manual !== undefined) backup.slug_manual = post.slug_manual;
   try {
     window.localStorage.setItem(buildBackupKey(post.id), JSON.stringify(backup));
     return backup;
@@ -112,7 +125,7 @@ export function getDraftOrigin(
 }
 
 export async function writePost(
-  { title, content, id, version }: EditorPost,
+  { title, content, id, version, slug, slug_manual }: EditorPost,
   published: boolean
 ): Promise<WritePostResult> {
   const numericId = id === undefined ? undefined : Number(id);
@@ -125,6 +138,7 @@ export async function writePost(
       id: numericId,
       published,
       expected_version: numericId ? version : undefined,
+      slug: slug_manual && slug ? slug : undefined,
     }),
   });
   if (!res.ok) {
@@ -138,6 +152,8 @@ export async function writePost(
     id: response.data.id as number,
     version: Number(response.data.version ?? 1),
     updated_at: String(response.data.updated_at ?? ''),
+    slug: String(response.data.slug ?? ''),
+    slug_manual: Boolean(response.data.slug_manual),
   };
 }
 
@@ -154,7 +170,15 @@ export function checkIsConflict(error: unknown): boolean {
 }
 
 export type DraftLoadOutcome =
-  | { kind: 'loaded'; title: string; content: string; version: number; updated_at: string }
+  | {
+      kind: 'loaded';
+      title: string;
+      content: string;
+      version: number;
+      updated_at: string;
+      slug: string;
+      slug_manual: boolean;
+    }
   | { kind: 'missing' }
   | { kind: 'failed' };
 
@@ -173,6 +197,8 @@ export async function loadDraft(id: number): Promise<DraftLoadOutcome> {
       content: data.content ? data.content : '',
       version: Number(data.version ?? 1),
       updated_at: String(data.updated_at ?? ''),
+      slug: String(data.slug ?? ''),
+      slug_manual: Boolean(data.slug_manual),
     };
   } catch (error) {
     writeError('draft_load_failed', error);
@@ -264,7 +290,14 @@ export async function unpublishPost(id: number): Promise<boolean> {
     }
     const { data } = await res.json();
     await writePost(
-      { title: data.title, content: data.content, id: Number(id), version: Number(data.version ?? 1) },
+      {
+        title: data.title,
+        content: data.content,
+        id: Number(id),
+        version: Number(data.version ?? 1),
+        slug: String(data.slug ?? ''),
+        slug_manual: Boolean(data.slug_manual),
+      },
       false
     );
     return true;
@@ -301,7 +334,7 @@ export async function removePost(id: number): Promise<boolean> {
 }
 
 export type DraftButtonOutcome =
-  | { kind: 'saved'; id: number; version: number }
+  | { kind: 'saved'; id: number; version: number; slug: string; slug_manual: boolean }
   | { kind: 'unpublished'; id: number }
   | { kind: 'failed' };
 
@@ -320,14 +353,26 @@ export async function saveOrUnpublishDraft(
   }
   const result = await saveDraft(post);
   return typeof result === 'object'
-    ? { kind: 'saved', id: result.id, version: result.version }
+    ? {
+        kind: 'saved',
+        id: result.id,
+        version: result.version,
+        slug: result.slug,
+        slug_manual: result.slug_manual,
+      }
     : { kind: 'failed' };
 }
 
 export async function autosave(
   post: EditorPost,
   onStatus: (status: SaveStatus) => void,
-  onSaved: (id: number, isNew: boolean, version: number) => void,
+  onSaved: (
+    id: number,
+    isNew: boolean,
+    version: number,
+    slug: string,
+    slugManual: boolean
+  ) => void,
   onMissing?: () => void,
   onConflict?: () => void
 ): Promise<void> {
@@ -352,6 +397,6 @@ export async function autosave(
     return;
   }
   onStatus('saved');
-  onSaved(result.id, !post.id, result.version);
+  onSaved(result.id, !post.id, result.version, result.slug, result.slug_manual);
   setTimeout(() => onStatus('idle'), SAVED_STATUS_MS);
 }

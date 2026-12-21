@@ -8,6 +8,7 @@ import {
   listPosts,
   listPublishedPosts,
   readPost,
+  getRedirectedPostSlug,
   readPublishedPostBySlug,
   removePost,
   updatePost,
@@ -33,7 +34,7 @@ beforeAll(async () => {
   const { updateDatabase } = await import('../scripts/run_migrations.mjs');
   const path = await import('node:path');
   await updateDatabase(sql, path.join(process.cwd(), 'db/migrations'));
-});
+}, 60_000);
 
 describe('postModel.add', () => {
   it('should insert and return the post with an id', async () => {
@@ -47,6 +48,7 @@ describe('postModel.add', () => {
       updated_at: now,
       markdown: '# Hello',
       version: 1,
+      slug_manual: false,
     });
     expect(post.markdown).toBe('# Hello');
     expect(post.id).toBeGreaterThan(0);
@@ -102,7 +104,7 @@ describe('createPost', () => {
 });
 
 describe('updatePost', () => {
-  it('should update title and content while keeping the slug stable', async () => {
+  it('should follow the title while drafting and freeze the slug on publish', async () => {
     const req = await buildAdminRequest();
     const created = await createPost(req, {
       title: 'Draft One',
@@ -115,7 +117,8 @@ describe('updatePost', () => {
       content: 'v2',
       published: true,
     });
-    expect(updated.slug).toBe('draft-one');
+    expect(updated.slug).toBe('draft-two');
+    expect(updated.slug_manual).toBe(true);
     expect(updated.published).toBe(true);
     expect((await postModel.get(created.id))?.markdown).toBe('v2');
   });
@@ -188,6 +191,7 @@ describe('updatePost slug uniqueness', () => {
       slug: 'own-slug',
     });
     expect(updated.slug).toBe('own-slug');
+    expect(updated.slug_manual).toBe(true);
   });
 
   it('should allow an explicit slug change to a free slug', async () => {
@@ -239,6 +243,7 @@ describe('postModel.add slug uniqueness', () => {
         updated_at: now,
         markdown: '',
         version: 1,
+        slug_manual: false,
       })
     ).rejects.toThrow();
   });
@@ -340,6 +345,7 @@ describe('postModel.update', () => {
       updated_at: now,
       markdown: '',
         version: 1,
+        slug_manual: false,
     });
     expect(updated).toBeNull();
   });
@@ -357,6 +363,7 @@ describe('postModel.remove', () => {
       updated_at: now,
       markdown: '',
         version: 1,
+        slug_manual: false,
     });
     await postModel.remove(post.id);
     expect(await postModel.get(post.id)).toBeNull();
@@ -424,5 +431,205 @@ describe('getRssFeed', () => {
     const xml = await getRssFeed('https://rcatullo.com');
     expect(xml).toContain('<rss version="2.0"');
     expect(xml).not.toContain('Secret Draft');
+  });
+});
+
+describe('slug lifecycle', () => {
+  it('should follow title edits while a draft slug is not manual', async () => {
+    const req = await buildAdminRequest();
+    const created = await createPost(req, {
+      title: 'Fluid Draft',
+      content: 'v1',
+      published: false,
+    });
+    expect(created.slug).toBe('fluid-draft');
+    expect(created.slug_manual).toBe(false);
+    const updated = await updatePost(req, {
+      id: created.id,
+      title: 'Fluid Draft Renamed',
+      content: 'v2',
+      published: false,
+    });
+    expect(updated.slug).toBe('fluid-draft-renamed');
+    expect(updated.slug_manual).toBe(false);
+  });
+
+  it('should suffix a colliding draft slug instead of conflicting', async () => {
+    const req = await buildAdminRequest();
+    const created = await createPost(req, {
+      title: 'Hello World',
+      content: 'draft copy',
+      published: false,
+    });
+    expect(created.slug).toBe('hello-world-2');
+    const updated = await updatePost(req, {
+      id: created.id,
+      title: 'First',
+      content: 'draft copy',
+      published: false,
+    });
+    expect(updated.slug).toBe('first-2');
+  });
+
+  it('should keep a manual slug when the title changes', async () => {
+    const req = await buildAdminRequest();
+    const created = await createPost(req, {
+      title: 'Manual Draft',
+      content: 'v1',
+      published: false,
+      slug: 'chosen-slug',
+    });
+    expect(created.slug_manual).toBe(true);
+    const updated = await updatePost(req, {
+      id: created.id,
+      title: 'Totally Different',
+      content: 'v2',
+      published: false,
+    });
+    expect(updated.slug).toBe('chosen-slug');
+  });
+
+  it('should freeze the slug on publish so later title edits keep it', async () => {
+    const req = await buildAdminRequest();
+    const created = await createPost(req, {
+      title: 'Freeze Me',
+      content: 'v1',
+      published: false,
+    });
+    const published = await updatePost(req, {
+      id: created.id,
+      title: 'Freeze Me',
+      content: 'v1',
+      published: true,
+    });
+    expect(published.slug_manual).toBe(true);
+    const updated = await updatePost(req, {
+      id: created.id,
+      title: 'Freeze Me Renamed',
+      content: 'v2',
+      published: true,
+    });
+    expect(updated.slug).toBe('freeze-me');
+  });
+
+  it('should redirect the old slug after renaming a published post', async () => {
+    const req = await buildAdminRequest();
+    const created = await createPost(req, {
+      title: 'Redirect Source',
+      content: 'v1',
+      published: true,
+    });
+    const renamed = await updatePost(req, {
+      id: created.id,
+      title: 'Redirect Source',
+      content: 'v1',
+      published: true,
+      slug: 'redirect-target',
+    });
+    expect(renamed.slug).toBe('redirect-target');
+    expect(await getRedirectedPostSlug('redirect-source')).toBe(
+      'redirect-target'
+    );
+    expect(await getRedirectedPostSlug('redirect-target')).toBeNull();
+    expect(await getRedirectedPostSlug('never-existed')).toBeNull();
+  });
+
+  it('should allow renaming back and clear the stale redirect', async () => {
+    const req = await buildAdminRequest();
+    const posts = await listPublishedPosts();
+    const target = posts.find((post) => post.slug === 'redirect-target');
+    const renamed = await updatePost(req, {
+      id: target!.id,
+      title: 'Redirect Source',
+      content: 'v2',
+      published: true,
+      slug: 'redirect-source',
+    });
+    expect(renamed.slug).toBe('redirect-source');
+    expect(await getRedirectedPostSlug('redirect-target')).toBe(
+      'redirect-source'
+    );
+    expect(await getRedirectedPostSlug('redirect-source')).toBeNull();
+  });
+
+  it('should reject an explicit slug that is another post redirect', async () => {
+    const req = await buildAdminRequest();
+    const created = await createPost(req, {
+      title: 'Redirect Thief',
+      content: 'v1',
+      published: false,
+    });
+    await expect(
+      updatePost(req, {
+        id: created.id,
+        title: 'Redirect Thief',
+        content: 'v1',
+        published: false,
+        slug: 'redirect-target',
+      })
+    ).rejects.toMatchObject({ status: 409 });
+  });
+
+  it('should keep the existing slug when a draft title derives none', async () => {
+    const req = await buildAdminRequest();
+    const created = await createPost(req, {
+      title: 'Punctuation Draft',
+      content: 'v1',
+      published: false,
+    });
+    const updated = await updatePost(req, {
+      id: created.id,
+      title: '!!!',
+      content: 'v2',
+      published: false,
+    });
+    expect(updated.slug).toBe('punctuation-draft');
+  });
+});
+
+import * as postRedirectModel from 'models/post_redirect_model';
+
+describe('postRedirectModel', () => {
+  it('should list redirects by post and update them', async () => {
+    const redirects = await postRedirectModel.getAllByPostId(
+      (await listPublishedPosts()).find(
+        (post) => post.slug === 'redirect-source'
+      )!.id
+    );
+    expect(redirects.length).toBeGreaterThan(0);
+    const updated = await postRedirectModel.update({
+      ...redirects[0],
+      created_at: new Date().toISOString(),
+    });
+    expect(updated?.old_slug).toBe(redirects[0].old_slug);
+    expect(
+      await postRedirectModel.update({ ...redirects[0], id: 999999 })
+    ).toBeNull();
+  });
+
+  it('should return null redirect slug for an unpublished post', async () => {
+    const req = await buildAdminRequest();
+    const created = await createPost(req, {
+      title: 'Soon Unpublished',
+      content: 'v1',
+      published: true,
+    });
+    await updatePost(req, {
+      id: created.id,
+      title: 'Soon Unpublished',
+      content: 'v1',
+      published: true,
+      slug: 'soon-unpublished-moved',
+    });
+    expect(await getRedirectedPostSlug('soon-unpublished')).toBe(
+      'soon-unpublished-moved'
+    );
+    await updatePost(req, {
+      id: created.id,
+      title: 'Soon Unpublished',
+      content: 'v1',
+      published: false,
+    });
+    expect(await getRedirectedPostSlug('soon-unpublished')).toBeNull();
   });
 });

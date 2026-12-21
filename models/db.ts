@@ -12,7 +12,9 @@ const TABLES = {
     'updated_at',
     'markdown',
     'version',
+    'slug_manual',
   ],
+  post_redirects: ['id', 'old_slug', 'post_id', 'created_at'],
 } as const;
 
 export type Table = keyof typeof TABLES;

@@ -9,6 +9,8 @@ type ActionParams = {
     title?: string;
     content?: string;
     version?: number;
+    slug?: string;
+    slugManual?: boolean;
     draft: boolean;
 }
 
@@ -34,7 +36,7 @@ export const DeleteButton = ({ params }: { params: ActionParams }) => {
     )
 }
 
-export const DraftButton = ({params, setId, setVersion}: { params: ActionParams, setId?: (id: number) => void, setVersion?: (version: number) => void }) => {
+export const DraftButton = ({params, setId, setVersion, setSlug}: { params: ActionParams, setId?: (id: number) => void, setVersion?: (version: number) => void, setSlug?: (slug: string, slugManual: boolean) => void }) => {
     const router = useRouter();
     return (
         <IconButton title={params.draft ? 'Save Draft' : 'Convert to Draft'} onClick={async () => {
@@ -43,6 +45,8 @@ export const DraftButton = ({params, setId, setVersion}: { params: ActionParams,
                     title: params.title!,
                     content: params.content!,
                     version: params.version,
+                    slug: params.slug,
+                    slug_manual: params.slugManual,
                     draft: params.draft,
                 });
                 if (outcome.kind === 'unpublished') {
@@ -50,6 +54,7 @@ export const DraftButton = ({params, setId, setVersion}: { params: ActionParams,
                 } else if (outcome.kind === 'saved') {
                     setId?.(outcome.id);
                     setVersion?.(outcome.version);
+                    setSlug?.(outcome.slug, outcome.slug_manual);
                 }
             }}
         >
@@ -67,12 +72,17 @@ export const PublishButton = ({ params }: { params: ActionParams }) => {
     if (!params.draft) return null;
     return (
         <IconButton title="Publish" onClick={async () => {
-                if (window.confirm('Are you sure you want to publish this post?')) {
+                const finalSlug = params.slugManual && params.slug
+                    ? params.slug
+                    : editorService.buildDraftSlug(params.title ?? '');
+                if (window.confirm(`Publish this post at /stacks/${finalSlug}?`)) {
                     const ok = await editorService.publishPost({
                         title: params.title!,
                         content: params.content!,
                         id: params.id,
                         version: params.version,
+                        slug: params.slug,
+                        slug_manual: params.slugManual,
                     });
                     if (ok) {
                         router.push('/stacks');
@@ -91,7 +101,7 @@ export const PublishButton = ({ params }: { params: ActionParams }) => {
     )
 }
 
-export default function Actions({ params, setId, setVersion }: { params: ActionParams, setId?: (id: number | undefined) => void, setVersion?: (version: number) => void }) {
+export default function Actions({ params, setId, setVersion, setSlug }: { params: ActionParams, setId?: (id: number | undefined) => void, setVersion?: (version: number) => void, setSlug?: (slug: string, slugManual: boolean) => void }) {
     const { data: session } = useSession();
     if (!session) return null;
 
@@ -99,7 +109,7 @@ export default function Actions({ params, setId, setVersion }: { params: ActionP
         <div className="flex justify-between w-full mt-6 p-2">
             <div className="flex gap-1">
                 <PublishButton params={params} />
-                <DraftButton params={params} setId={setId} setVersion={setVersion} />
+                <DraftButton params={params} setId={setId} setVersion={setVersion} setSlug={setSlug} />
             </div>
             <div className="flex gap-1">
                 <DeleteButton params={params} />
