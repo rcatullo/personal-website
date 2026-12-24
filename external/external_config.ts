@@ -27,3 +27,11 @@ export function getGoogleClientSecret(): string | undefined {
 export function getSentryDsn(): string | undefined {
   return process.env.SENTRY_DSN || process.env.NEXT_PUBLIC_SENTRY_DSN;
 }
+
+export function getResendApiKey(): string | undefined {
+  return process.env.RESEND_API_KEY;
+}
+
+export function getContactFromEmail(): string | undefined {
+  return process.env.CONTACT_FROM_EMAIL;
+}

@@ -83,9 +83,9 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: .next/cache
-          key: next-build-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('app/**', 'components/**', 'external/**', 'models/**', 'services/**', 'state/**', 'theme/**') }}
+          key: next-build-v2-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('app/**', 'components/**', 'external/**', 'models/**', 'services/**', 'state/**', 'theme/**') }}
           restore-keys: |
-            next-build-${{ hashFiles('pnpm-lock.yaml') }}-
+            next-build-v2-${{ hashFiles('pnpm-lock.yaml') }}-
       - run: pnpm build
 
   audit:

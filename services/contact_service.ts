@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { checkRateLimit, getClientIp } from 'external/external_rate_limit';
-import { getAdminEmail } from 'external/external_config';
+import { getAdminEmail, getContactFromEmail } from 'external/external_config';
+import { writeError, writeLog } from 'external/external_logger';
+import { writeEmail } from 'external/external_resend';
 import * as contactMessageModel from 'models/contact_message_model';
 import type { ContactMessage } from 'models/contact_message_model';
 import { checkIsObject } from './post_service';
@@ -65,6 +67,7 @@ export async function createContactMessage(
     email: validated.email,
     message: validated.message,
   });
+  await notifyAdminOfContactMessage(validated);
   return { received: true };
 }
 
@@ -98,3 +101,46 @@ export function buildContactRateLimitResponse(
   );
 }
 
+
+export function buildContactNotificationSubject(input: ContactInput): string {
+  return `New contact message from ${input.name}`;
+}
+
+export function buildContactNotificationText(input: ContactInput): string {
+  return [
+    `Name: ${input.name}`,
+    `Email: ${input.email}`,
+    '',
+    input.message,
+  ].join('\n');
+}
+
+export async function notifyAdminOfContactMessage(
+  input: ContactInput
+): Promise<boolean> {
+  const adminEmail = getAdminEmail()?.trim();
+  if (!adminEmail) {
+    writeLog('warn', 'contact_notification_skipped', {
+      reason: 'admin_email_unset',
+    });
+    return false;
+  }
+  try {
+    const sent = await writeEmail({
+      to: adminEmail,
+      from: getContactFromEmail()?.trim() || 'onboarding@resend.dev',
+      replyTo: input.email,
+      subject: buildContactNotificationSubject(input),
+      text: buildContactNotificationText(input),
+    });
+    if (!sent) {
+      writeLog('info', 'contact_notification_skipped', {
+        reason: 'resend_api_key_unset',
+      });
+    }
+    return sent;
+  } catch (error) {
+    writeError('contact_notification_failed', error);
+    return false;
+  }
+}
