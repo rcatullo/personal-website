@@ -23,7 +23,7 @@ describe('validateContactInput', () => {
       name: 'Ada',
       email: 'ada@example.com',
       message: 'Hi',
-      website: '',
+      middle_initial_x: '',
     });
   });
 
@@ -50,7 +50,7 @@ describe('validateContactInput', () => {
 describe('createContactMessage', () => {
   it('should silently accept honeypot submissions without storing', async () => {
     await expect(
-      createContactMessage({ ...valid, website: 'spam.example' })
+      createContactMessage({ ...valid, middle_initial_x: 'spam.example' })
     ).resolves.toEqual({ received: true });
   });
 });
@@ -80,9 +80,9 @@ describe('buildContactRateLimitResponse', () => {
 describe('createContactMessageRequest', () => {
   it('should post the message to the contact API', async () => {
     const scope = nock('http://localhost:3000')
-      .post('/api/contact', { ...valid, website: '' })
+      .post('/api/contact', { ...valid, middle_initial_x: '' })
       .reply(201, { success: true });
-    await createContactMessageRequest({ ...valid, website: '' });
+    await createContactMessageRequest({ ...valid, middle_initial_x: '' });
     expect(scope.isDone()).toBe(true);
   });
 
@@ -91,14 +91,14 @@ describe('createContactMessageRequest', () => {
       .post('/api/contact')
       .reply(400, { success: false, error: 'Name is required' });
     await expect(
-      createContactMessageRequest({ ...valid, website: '' })
+      createContactMessageRequest({ ...valid, middle_initial_x: '' })
     ).rejects.toThrow('Name is required');
   });
 
   it('should throw a generic message when the body is not JSON', async () => {
     nock('http://localhost:3000').post('/api/contact').reply(500, 'oops');
     await expect(
-      createContactMessageRequest({ ...valid, website: '' })
+      createContactMessageRequest({ ...valid, middle_initial_x: '' })
     ).rejects.toThrow('Failed to send message');
   });
 });
@@ -127,7 +127,7 @@ describe('notifyAdminOfContactMessage', () => {
     name: 'Ada',
     email: 'ada@example.com',
     message: 'Hello there',
-    website: '',
+    middle_initial_x: '',
   };
 
   it('should build a subject and body naming the sender', () => {

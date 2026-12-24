@@ -19,14 +19,14 @@ export interface ContactInput {
   name: string;
   email: string;
   message: string;
-  website: string;
+  middle_initial_x: string;
 }
 
 export function validateContactInput(input: unknown): ContactInput {
   if (!checkIsObject(input)) {
     throw new ValidationError('Request body must be a JSON object');
   }
-  const { name, email, message, website } = input;
+  const { name, email, message, middle_initial_x } = input;
   if (typeof name !== 'string' || !name.trim()) {
     throw new ValidationError('Name is required');
   }
@@ -51,7 +51,7 @@ export function validateContactInput(input: unknown): ContactInput {
     name: name.trim(),
     email: email.trim().toLowerCase(),
     message: message.trim(),
-    website: typeof website === 'string' ? website : '',
+    middle_initial_x: typeof middle_initial_x === 'string' ? middle_initial_x : '',
   };
 }
 
@@ -59,7 +59,7 @@ export async function createContactMessage(
   input: unknown
 ): Promise<{ received: true }> {
   const validated = validateContactInput(input);
-  if (validated.website) {
+  if (validated.middle_initial_x) {
     return { received: true };
   }
   await contactMessageModel.add({
