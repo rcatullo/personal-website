@@ -3,10 +3,14 @@ import { NextRequest } from 'next/server';
 import { describe, expect, it } from 'vitest';
 import { setField, setStatus } from 'app/actions/contact_actions';
 import { initialState, reduceContactState } from 'app/reducers/contact_reducer';
+import { buildNavItems } from 'services/nav_service';
 import {
+  buildContactNotificationSubject,
+  buildContactNotificationText,
   buildContactRateLimitResponse,
   checkIsAdminEmail,
   createContactMessage,
+  notifyAdminOfContactMessage,
   validateContactInput,
 } from 'services/contact_service';
 import { createContactMessageRequest } from 'services/contact_client_service';
@@ -115,5 +119,85 @@ describe('reduceContactState', () => {
     const failed = reduceContactState(filled, setStatus('error', 'Nope'));
     expect(failed.name).toBe('Ada');
     expect(failed.error).toBe('Nope');
+  });
+});
+
+describe('notifyAdminOfContactMessage', () => {
+  const input = {
+    name: 'Ada',
+    email: 'ada@example.com',
+    message: 'Hello there',
+    website: '',
+  };
+
+  it('should build a subject and body naming the sender', () => {
+    expect(buildContactNotificationSubject(input)).toContain('Ada');
+    expect(buildContactNotificationText(input)).toContain('ada@example.com');
+    expect(buildContactNotificationText(input)).toContain('Hello there');
+  });
+
+  it('should skip sending when no admin email is configured', async () => {
+    delete process.env.ADMIN_EMAIL;
+    await expect(notifyAdminOfContactMessage(input)).resolves.toBe(false);
+  });
+
+  it('should skip sending when no Resend API key is configured', async () => {
+    process.env.ADMIN_EMAIL = 'admin@example.com';
+    delete process.env.RESEND_API_KEY;
+    await expect(notifyAdminOfContactMessage(input)).resolves.toBe(false);
+  });
+
+  it('should send the notification through Resend', async () => {
+    process.env.ADMIN_EMAIL = 'admin@example.com';
+    process.env.RESEND_API_KEY = 'test-key';
+    delete process.env.CONTACT_FROM_EMAIL;
+    const scope = nock('https://api.resend.com')
+      .post('/emails', {
+        to: 'admin@example.com',
+        from: 'onboarding@resend.dev',
+        reply_to: 'ada@example.com',
+        subject: 'New contact message from Ada',
+        text: 'Name: Ada\nEmail: ada@example.com\n\nHello there',
+      })
+      .reply(200, { id: 'email-id' });
+    await expect(notifyAdminOfContactMessage(input)).resolves.toBe(true);
+    expect(scope.isDone()).toBe(true);
+  });
+
+  it('should use the configured from address', async () => {
+    process.env.ADMIN_EMAIL = 'admin@example.com';
+    process.env.RESEND_API_KEY = 'test-key';
+    process.env.CONTACT_FROM_EMAIL = 'contact@example.com';
+    const scope = nock('https://api.resend.com')
+      .post('/emails', (body: { from: string }) => body.from === 'contact@example.com')
+      .reply(200, { id: 'email-id' });
+    await expect(notifyAdminOfContactMessage(input)).resolves.toBe(true);
+    expect(scope.isDone()).toBe(true);
+    delete process.env.CONTACT_FROM_EMAIL;
+  });
+
+  it('should not throw when Resend rejects the send', async () => {
+    process.env.ADMIN_EMAIL = 'admin@example.com';
+    process.env.RESEND_API_KEY = 'test-key';
+    nock('https://api.resend.com').post('/emails').reply(422, {});
+    await expect(notifyAdminOfContactMessage(input)).resolves.toBe(false);
+  });
+});
+
+describe('buildNavItems', () => {
+  it('should show contact and hide messages for visitors', () => {
+    expect(buildNavItems(false).contact).toEqual({
+      name: 'contact',
+      href: '/contact',
+    });
+    expect(buildNavItems(false).messages).toBeUndefined();
+  });
+
+  it('should replace contact with messages for the admin', () => {
+    expect(buildNavItems(true).messages).toEqual({
+      name: 'messages',
+      href: '/admin/messages',
+    });
+    expect(buildNavItems(true).contact).toBeUndefined();
   });
 });

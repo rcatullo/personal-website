@@ -42,6 +42,7 @@ export default defineConfig({
         'app/utils/**/*.ts',
         'lint/**/*.mjs',
         'external/external_logger.ts',
+        'external/external_resend.ts',
       ],
       thresholds: {
         lines: 90,
