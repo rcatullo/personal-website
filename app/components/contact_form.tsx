@@ -20,7 +20,7 @@ export function ContactForm() {
         name: state.name,
         email: state.email,
         message: state.message,
-        website: state.website,
+        middle_initial_x: state.middle_initial_x,
       });
       dispatch(setStatus('sent'));
     } catch (error) {
@@ -40,7 +40,17 @@ export function ContactForm() {
   }
 
   if (state.status === 'sent') {
-    return <p role="status">Thanks — your message has been sent.</p>;
+    return (
+      <div
+        role="status"
+        className="rounded-md border border-line dark:border-line-on-dark bg-surface-muted dark:bg-surface-muted-on-dark px-6 py-8"
+      >
+        <h2 className="text-2xl font-semibold">Message sent</h2>
+        <p className="mt-2 text-base">
+          Thanks — I got it and I&apos;ll get back to you by email.
+        </p>
+      </div>
+    );
   }
 
   return (
@@ -81,13 +91,13 @@ export function ContactForm() {
       </label>
       <input
         type="text"
-        name="website"
+        name="middle_initial_x"
         tabIndex={-1}
         autoComplete="off"
         aria-hidden="true"
-        value={state.website}
-        onChange={updateField('website')}
-        className="hidden"
+        value={state.middle_initial_x}
+        onChange={updateField('middle_initial_x')}
+        className="absolute -left-[9999px] top-auto h-px w-px overflow-hidden"
       />
       {state.error ? (
         <p role="alert" className="text-sm">

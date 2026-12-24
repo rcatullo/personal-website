@@ -2,13 +2,13 @@ export const SET_FIELD = 'SET_FIELD';
 export const SET_STATUS = 'SET_STATUS';
 
 export type ContactStatus = 'idle' | 'sending' | 'sent' | 'error';
-export type ContactField = 'name' | 'email' | 'message' | 'website';
+export type ContactField = 'name' | 'email' | 'message' | 'middle_initial_x';
 
 export interface ContactState {
   name: string;
   email: string;
   message: string;
-  website: string;
+  middle_initial_x: string;
   status: ContactStatus;
   error: string | null;
 }

@@ -5,7 +5,7 @@ export const initialState: ContactState = {
   name: '',
   email: '',
   message: '',
-  website: '',
+  middle_initial_x: '',
   status: 'idle',
   error: null,
 };
@@ -23,7 +23,7 @@ export function reduceContactState(
         status: action.payload.status,
         error: action.payload.error,
         ...(action.payload.status === 'sent'
-          ? { name: '', email: '', message: '', website: '' }
+          ? { name: '', email: '', message: '', middle_initial_x: '' }
           : {}),
       };
   }
