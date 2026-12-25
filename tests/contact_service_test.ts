@@ -1,7 +1,12 @@
 import nock from 'nock';
 import { NextRequest } from 'next/server';
 import { describe, expect, it } from 'vitest';
-import { setField, setStatus } from 'app/actions/contact_actions';
+import {
+  saveContactMessage,
+  setField,
+  setStatus,
+} from 'app/actions/contact_actions';
+import type { ContactAction } from 'app/actions/contact_actions';
 import { initialState, reduceContactState } from 'app/reducers/contact_reducer';
 import { buildNavItems } from 'services/nav_service';
 import {
@@ -231,5 +236,31 @@ describe('writeEmail', () => {
   it('should return false without an API key', async () => {
     delete process.env.RESEND_API_KEY;
     await expect(writeEmail(email)).resolves.toBe(false);
+  });
+});
+
+describe('saveContactMessage', () => {
+  it('should dispatch sending then sent on success', async () => {
+    nock('http://localhost:3000').post('/api/contact').reply(201, {});
+    const actions: ContactAction[] = [];
+    const collectAction = (action: ContactAction) => actions.push(action);
+    await saveContactMessage(
+      { ...initialState, name: 'Ada', email: 'ada@example.com', message: 'Hi' },
+      collectAction
+    );
+    expect(actions).toEqual([setStatus('sending'), setStatus('sent')]);
+  });
+
+  it('should dispatch sending then error with the server message', async () => {
+    nock('http://localhost:3000')
+      .post('/api/contact')
+      .reply(400, { error: 'Name is required' });
+    const actions: ContactAction[] = [];
+    const collectAction = (action: ContactAction) => actions.push(action);
+    await saveContactMessage({ ...initialState }, collectAction);
+    expect(actions).toEqual([
+      setStatus('sending'),
+      setStatus('error', 'Name is required'),
+    ]);
   });
 });

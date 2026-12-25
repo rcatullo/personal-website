@@ -25,7 +25,7 @@ export function PostForm({ params }: PostFormProps) {
   );
   const router = useRouter();
 
-  const handleContentChange = useCallback(
+  const updateContent = useCallback(
     (newContent: string) => {
       dispatch(setContent(newContent));
       editorService.writeLocalBackup({
@@ -40,7 +40,7 @@ export function PostForm({ params }: PostFormProps) {
     [state.title, state.id, state.version, state.slug, state.slugManual]
   );
 
-  const handleTitleChange = useCallback(
+  const updateTitle = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       dispatch(setTitle(e.target.value));
       const slug = state.slugManual
@@ -61,7 +61,7 @@ export function PostForm({ params }: PostFormProps) {
     [state.content, state.id, state.version, state.slug, state.slugManual]
   );
 
-  const handleSlugChange = useCallback(
+  const updateSlug = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       dispatch(setSlug(e.target.value, true));
       editorService.writeLocalBackup({
@@ -148,18 +148,14 @@ export function PostForm({ params }: PostFormProps) {
     }
   }, []);
 
-  const publishCurrentDraft = (e: FormEvent) => {
-    e.preventDefault();
-  };
-
   return (
-    <form onSubmit={publishCurrentDraft}>
+    <form onSubmit={(e: FormEvent) => e.preventDefault()}>
       <h1 className="title font-semibold text-2xl tracking-tighter">
         <input
           id="title"
           className="focus:outline-none placeholder-ink dark:placeholder-ink-inverse bg-transparent"
           value={state.title}
-          onChange={handleTitleChange}
+          onChange={updateTitle}
           placeholder="[Title]"
         />
       </h1>
@@ -180,14 +176,14 @@ export function PostForm({ params }: PostFormProps) {
           id="slug"
           className="focus:outline-none placeholder-ink dark:placeholder-ink-inverse bg-transparent"
           value={state.slug}
-          onChange={handleSlugChange}
+          onChange={updateSlug}
           placeholder="post-slug"
         />
       </div>
       <MdxEditor
         state={state}
         dispatch={dispatch}
-        onContentChange={handleContentChange}
+        onContentChange={updateContent}
         onSaveSuccess={(newId, isNew, version, slug, slugManual) => {
           dispatch(setId(newId));
           dispatch(setVersion(version));

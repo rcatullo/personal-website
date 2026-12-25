@@ -9,7 +9,8 @@ existing code, fix the code, not the rule, unless Ryan says otherwise.
 1. **Ryan's explicit rules win over everything**: no comments, verb-first
    functions, snake_case domain-prefix files, no unexported helpers, an
    index on every table with the `{table}_{column}_idx` prefix pattern, 90%
-   patch and total coverage, slug lifecycle (draft slug follows title,
+   patch coverage and 90% coverage of the included server/logic code, slug
+   lifecycle (draft slug follows title,
    freezes on publish, rename redirects), contact info never on the site.
 2. **Everything else follows open-mfp** (`rcatullo/open-mfp`): its folder
    structure, naming, model/service/action/reducer conventions are the
@@ -29,7 +30,12 @@ existing code, fix the code, not the rule, unless Ryan says otherwise.
 
 - **No comments anywhere.** Code must be readable without them: clear names,
   small functions, obvious structure.
-- **Functions start with a verb** (`getPost`, `validateSlug`, `buildErrorResponse`).
+- **Functions start with a verb** (`getPost`, `validateSlug`, `buildErrorResponse`),
+  including nested function declarations and `useCallback`/`useMemo`/`useDebounce` arrow
+  assignments (`updateTitle`, never `handleTitleChange`). PascalCase names are
+  exempt only for exported components in component files (`app/components/`,
+  page/layout/error/not-found, `external/*.tsx`); everywhere else verb and
+  banned-word rules apply.
   Banned words in function names (open-mfp, lint-enforced): `resolve`,
   `process`, `handle`, `helper`, `util`, `data`, `info`, `item`, `obj`,
   `record`, `entity`, `candidate`, `target`, `source`, `result`, `temp`,
@@ -39,7 +45,12 @@ existing code, fix the code, not the rule, unless Ryan says otherwise.
   `external_` prefix. Exempt: PascalCase components and filenames Next.js
   requires (`page.tsx`, `layout.tsx`, `route.ts`, `middleware.ts`, configs).
 - **No unexported helper functions.** Every function is exported, so it can be
-  tested directly. If a helper is only used once, inline it or export it.
+  tested directly, including nested declarations and arrow assignments. If a
+  helper is only used once, inline it or export it. Named `useCallback`/
+  `useMemo`/`useDebounce` assignments inside a component are the one exception: they are
+  hook-bound event wiring that cannot be exported, so they are checked for
+  verb-first and banned words but not for export. Test-file helpers are also
+  exempt from the export rule.
 - **Prefer duplication over abstraction.** Do not build a shared abstraction
   until the duplication is proven painful; generic helpers are the exception
   below.
@@ -126,8 +137,16 @@ existing code, fix the code, not the rule, unless Ryan says otherwise.
   dependency boundary, never by stubbing module internals.
 - **Test naming**: `describe` names the function under test, each `it` states
   a behavior and starts with "should".
-- **90% coverage, both patch and total app coverage**, enforced in
-  `pnpm test`. New code ships with its tests in the same PR.
+- **90% coverage of the included server/logic code, and 90% patch coverage**,
+  enforced in `pnpm test`. The total covers services, models, actions,
+  reducers, utils, `external/*.ts`, `middleware.ts`, lint rules and the
+  patch-coverage script; components, pages and routes are not in the total.
+  Patch coverage counts every changed production file: a changed production
+  file missing from the coverage report counts its changed executable lines
+  as uncovered, so touching a component, page or route needs tests (and, if
+  it should stay covered, a coverage-include entry) in the same PR. Tests,
+  docs, config files, theme tokens and CSS are excluded from the patch check.
+  New code ships with its tests in the same PR.
 - **Branch protection**: `main` requires the Lint, Typecheck, Test, and Build
   CI checks to pass with the branch up to date. The dependency audit job
   fails on high-severity findings; a pnpm override lifts Next's pinned

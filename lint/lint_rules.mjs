@@ -1,11 +1,11 @@
 import path from 'node:path';
 
 export const verbs = [
-  'add', 'autosave', 'build', 'check', 'compile', 'compute', 'convert', 'copy', 'create',
+  'add', 'autosave', 'build', 'check', 'collect', 'compile', 'compute', 'convert', 'copy', 'create',
   'delete', 'draft', 'extract', 'fetch', 'find', 'format', 'generate', 'get',
-  'handle', 'highlight', 'is', 'lint', 'list', 'load', 'notify', 'paginate',
+  'highlight', 'is', 'lint', 'list', 'load', 'notify', 'paginate',
   'parse', 'prune', 'publish', 'read', 'reduce', 'remove', 'render',
-  'refresh', 'require', 'revalidate', 'save', 'set', 'slugify', 'unpublish', 'update', 'use',
+  'refresh', 'require', 'revalidate', 'run', 'save', 'set', 'slugify', 'unpublish', 'update', 'use',
   'validate', 'write',
 ];
 
@@ -22,6 +22,10 @@ export const exemptFunctionNames = new Set([
   'generateStaticParams', 'generateMetadata',
 ]);
 
+export const componentFileNames = new Set([
+  'page.tsx', 'layout.tsx', 'error.tsx', 'global-error.tsx', 'not-found.tsx',
+]);
+
 export function checkStartsWithVerb(name) {
   return verbs.some(
     (verb) =>
@@ -30,6 +34,95 @@ export function checkStartsWithVerb(name) {
         name.length > verb.length &&
         name[verb.length] === name[verb.length].toUpperCase())
   );
+}
+
+export function checkIsComponentFile(filename) {
+  const normalized = String(filename).replaceAll('\\', '/');
+  if (componentFileNames.has(path.basename(normalized))) {
+    return true;
+  }
+  if (normalized.includes('/app/components/')) {
+    return true;
+  }
+  if (normalized.startsWith('app/components/')) {
+    return true;
+  }
+  return normalized.includes('/external/') && normalized.endsWith('.tsx');
+}
+
+export function collectExportedNames(programNode) {
+  const exportedNames = new Set();
+  for (const statement of programNode.body) {
+    if (statement.type === 'ExportNamedDeclaration') {
+      if (statement.declaration?.id?.name) {
+        exportedNames.add(statement.declaration.id.name);
+      }
+      for (const declaration of statement.declaration?.declarations ?? []) {
+        if (declaration.id.type === 'Identifier') {
+          exportedNames.add(declaration.id.name);
+        }
+      }
+      for (const specifier of statement.specifiers ?? []) {
+        exportedNames.add(specifier.local.name);
+      }
+    }
+    if (statement.type === 'ExportDefaultDeclaration') {
+      if (statement.declaration?.id?.name) {
+        exportedNames.add(statement.declaration.id.name);
+      }
+      if (statement.declaration?.type === 'Identifier') {
+        exportedNames.add(statement.declaration.name);
+      }
+    }
+  }
+  return exportedNames;
+}
+
+export function checkIsComponentName(name, filename, exportedNames) {
+  if (!/^[A-Z]/.test(name)) {
+    return false;
+  }
+  if (!checkIsComponentFile(filename)) {
+    return false;
+  }
+  return exportedNames.has(name);
+}
+
+export function checkIsHookCallbackValue(node) {
+  if (!node || node.type !== 'CallExpression') {
+    return false;
+  }
+  const callee = node.callee;
+  const calleeName =
+    callee.type === 'Identifier'
+      ? callee.name
+      : callee.type === 'MemberExpression' &&
+          callee.property.type === 'Identifier'
+        ? callee.property.name
+        : null;
+  return (
+    calleeName === 'useCallback' ||
+    calleeName === 'useMemo' ||
+    calleeName === 'useDebounce'
+  );
+}
+
+export function checkIsFunctionValue(node) {
+  if (!node) {
+    return false;
+  }
+  if (
+    node.type === 'ArrowFunctionExpression' ||
+    node.type === 'FunctionExpression'
+  ) {
+    return true;
+  }
+  return checkIsHookCallbackValue(node);
+}
+
+export function checkIsTestFile(filename) {
+  const normalized = String(filename).replaceAll('\\', '/');
+  return normalized.includes('/tests/') || normalized.startsWith('tests/');
 }
 
 export const noCommentsRule = {
@@ -67,71 +160,73 @@ export const snakeCaseFileNameRule = {
   },
 };
 
+export function checkVerbFirstName(context, node, name, exportedNames) {
+  if (!name || exemptFunctionNames.has(name)) {
+    return;
+  }
+  if (checkIsComponentName(name, context.filename, exportedNames)) {
+    return;
+  }
+  if (!checkStartsWithVerb(name)) {
+    context.report({
+      node,
+      message: `Function ${name} must start with a verb.`,
+    });
+  }
+}
+
 export const verbFirstFunctionRule = {
   create(context) {
-    function checkName(node, name) {
-      if (!name || exemptFunctionNames.has(name)) {
-        return;
-      }
-      if (/^[A-Z]/.test(name)) {
-        return;
-      }
-      if (!checkStartsWithVerb(name)) {
-        context.report({
-          node,
-          message: `Function ${name} must start with a verb.`,
-        });
-      }
-    }
+    let exportedNames = new Set();
     return {
+      Program(node) {
+        exportedNames = collectExportedNames(node);
+      },
       FunctionDeclaration(node) {
-        checkName(node, node.id?.name);
+        checkVerbFirstName(context, node, node.id?.name, exportedNames);
       },
       VariableDeclarator(node) {
-        if (
-          node.id.type === 'Identifier' &&
-          node.init &&
-          (node.init.type === 'ArrowFunctionExpression' ||
-            node.init.type === 'FunctionExpression')
-        ) {
-          checkName(node, node.id.name);
+        if (node.id.type === 'Identifier' && checkIsFunctionValue(node.init)) {
+          checkVerbFirstName(context, node, node.id.name, exportedNames);
         }
       },
     };
   },
 };
 
+export function checkExportedFunction(context, node, name, exportedNames) {
+  if (!name || exemptFunctionNames.has(name)) {
+    return;
+  }
+  if (checkIsTestFile(context.filename)) {
+    return;
+  }
+  if (exportedNames.has(name)) {
+    return;
+  }
+  context.report({
+    node,
+    message: `Function ${name} must be exported or inlined.`,
+  });
+}
+
 export const noUnexportedFunctionsRule = {
   create(context) {
+    let exportedNames = new Set();
     return {
       Program(node) {
-        for (const statement of node.body) {
-          if (
-            statement.type === 'FunctionDeclaration' &&
-            statement.id &&
-            !/^[A-Z]/.test(statement.id.name)
-          ) {
-            context.report({
-              node: statement,
-              message: `Function ${statement.id.name} must be exported or inlined.`,
-            });
-          }
-          if (statement.type === 'VariableDeclaration') {
-            for (const declaration of statement.declarations) {
-              if (
-                declaration.id.type === 'Identifier' &&
-                !/^[A-Z]/.test(declaration.id.name) &&
-                declaration.init &&
-                (declaration.init.type === 'ArrowFunctionExpression' ||
-                  declaration.init.type === 'FunctionExpression')
-              ) {
-                context.report({
-                  node: declaration,
-                  message: `Function ${declaration.id.name} must be exported or inlined.`,
-                });
-              }
-            }
-          }
+        exportedNames = collectExportedNames(node);
+      },
+      FunctionDeclaration(node) {
+        checkExportedFunction(context, node, node.id?.name, exportedNames);
+      },
+      VariableDeclarator(node) {
+        if (
+          node.id.type === 'Identifier' &&
+          checkIsFunctionValue(node.init) &&
+          !checkIsHookCallbackValue(node.init)
+        ) {
+          checkExportedFunction(context, node, node.id.name, exportedNames);
         }
       },
     };
@@ -152,32 +247,35 @@ export function checkBannedNameWord(name) {
   return bannedNameWords.find((word) => words.includes(word));
 }
 
+export function checkBannedFunctionName(context, node, name, exportedNames) {
+  if (!name || exemptFunctionNames.has(name)) {
+    return;
+  }
+  if (checkIsComponentName(name, context.filename, exportedNames)) {
+    return;
+  }
+  const word = checkBannedNameWord(name);
+  if (word) {
+    context.report({
+      node,
+      message: `Function ${name} must not contain the banned word ${word}. Name exactly what it does.`,
+    });
+  }
+}
+
 export const noBannedNameWordsRule = {
   create(context) {
-    function checkName(node, name) {
-      if (!name || /^[A-Z]/.test(name)) {
-        return;
-      }
-      const word = checkBannedNameWord(name);
-      if (word) {
-        context.report({
-          node,
-          message: `Function ${name} must not contain the banned word ${word}. Name exactly what it does.`,
-        });
-      }
-    }
+    let exportedNames = new Set();
     return {
+      Program(node) {
+        exportedNames = collectExportedNames(node);
+      },
       FunctionDeclaration(node) {
-        checkName(node, node.id?.name);
+        checkBannedFunctionName(context, node, node.id?.name, exportedNames);
       },
       VariableDeclarator(node) {
-        if (
-          node.id.type === 'Identifier' &&
-          node.init &&
-          (node.init.type === 'ArrowFunctionExpression' ||
-            node.init.type === 'FunctionExpression')
-        ) {
-          checkName(node, node.id.name);
+        if (node.id.type === 'Identifier' && checkIsFunctionValue(node.init)) {
+          checkBannedFunctionName(context, node, node.id.name, exportedNames);
         }
       },
     };

@@ -19,14 +19,13 @@ export async function writeEmail(
     return false;
   }
   const controller = new AbortController();
-  let writeTimeoutError: (error: Error) => void = () => undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_complete, reject) => {
-    writeTimeoutError = reject;
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new Error('Resend request timed out'));
+    }, timeoutMs);
   });
-  const timer = setTimeout(() => {
-    controller.abort();
-    writeTimeoutError(new Error('Resend request timed out'));
-  }, timeoutMs);
   const response = await Promise.race([
     fetch('https://api.resend.com/emails', {
       method: 'POST',

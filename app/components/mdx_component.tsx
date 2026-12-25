@@ -149,7 +149,7 @@ export function Code({ children, className }) {
 }
 
 export function createHeading(level) {
-  const Heading = ({ children }) => {
+  return Object.assign(({ children }) => {
     let slug = slugify(children)
     return React.createElement(
       `h${level}`,
@@ -163,11 +163,7 @@ export function createHeading(level) {
       ],
       children
     )
-  }
-
-  Heading.displayName = `Heading${level}`
-
-  return Heading
+  }, { displayName: `Heading${level}` })
 }
 
 export function Strong(props) {
