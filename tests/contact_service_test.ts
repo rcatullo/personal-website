@@ -218,7 +218,12 @@ describe('writeEmail', () => {
 
   it('should abort a slow Resend response', async () => {
     process.env.RESEND_API_KEY = 'test-key';
-    nock('https://api.resend.com').post('/emails').delay(500).reply(200, {});
+    nock('https://api.resend.com')
+      .post('/emails')
+      .reply(async () => {
+        await new Promise((complete) => setTimeout(complete, 500));
+        return [200, {}];
+      });
     await expect(writeEmail(email, 50)).rejects.toThrow();
     nock.cleanAll();
   });

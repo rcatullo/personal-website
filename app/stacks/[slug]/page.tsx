@@ -5,7 +5,7 @@ import { CustomMDX } from 'app/components/mdx_component'
 import Actions from 'app/components/drafting/drafting_actions'
 import { notFound, permanentRedirect } from 'next/navigation'
 import { NotFoundError } from 'services/service_errors'
-import { buildPostMetadata } from 'services/post_metadata_service'
+import { buildPostJsonLd, buildPostMetadata } from 'services/post_metadata_service'
 import { writeError } from 'external/external_logger'
 
 export async function generateStaticParams() {
@@ -61,18 +61,7 @@ export default async function Page({ params }) {
             type="application/ld+json"
             suppressHydrationWarning
             dangerouslySetInnerHTML={{
-                __html: JSON.stringify({
-                '@type': 'BlogPosting',
-                headline: post.title,
-                datePublished: post.published_at,
-                dateModified: post.updated_at,
-
-                url: `${baseUrl}/stacks/${post.slug}`,
-                author: {
-                    '@type': 'Person',
-                    name: 'Ryan Catullo',
-                },
-                }),
+                __html: buildPostJsonLd(post, baseUrl),
             }}
             />
             <h1 className="title font-semibold text-2xl tracking-tighter">
