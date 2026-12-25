@@ -35,6 +35,18 @@ export async function checkHealth(
   }
 }
 
+export function validateHealthRequest(req: NextRequest): boolean {
+  const { searchParams } = new URL(req.url);
+  if (Array.from(searchParams.keys()).length > 0) {
+    return false;
+  }
+  const contentLength = req.headers.get('content-length');
+  if (contentLength !== null && contentLength.trim() !== '0') {
+    return false;
+  }
+  return !req.headers.has('transfer-encoding');
+}
+
 export function buildHealthRateLimitResponse(
   req: NextRequest
 ): NextResponse | null {
@@ -45,14 +57,26 @@ export function buildHealthRateLimitResponse(
   );
   if (allowed) return null;
   return NextResponse.json(
-    { status: 'degraded', database: 'unavailable' },
-    { status: 429, headers: { 'Retry-After': String(retryAfterSeconds) } }
+    { status: 'rate_limited', error: 'Too many requests' },
+    {
+      status: 429,
+      headers: {
+        'Retry-After': String(retryAfterSeconds),
+        'Cache-Control': 'no-store',
+      },
+    }
   );
 }
 
 export async function buildHealthResponse(
   req: NextRequest
 ): Promise<NextResponse> {
+  if (!validateHealthRequest(req)) {
+    return NextResponse.json(
+      { status: 'error', error: 'Invalid request' },
+      { status: 400, headers: { 'Cache-Control': 'no-store' } }
+    );
+  }
   const limited = buildHealthRateLimitResponse(req);
   if (limited) return limited;
   const result = await checkHealth();

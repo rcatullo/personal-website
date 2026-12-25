@@ -14,6 +14,7 @@ import {
   validateContactInput,
 } from 'services/contact_service';
 import { createContactMessageRequest } from 'services/contact_client_service';
+import { RESEND_TIMEOUT_MS, writeEmail } from 'external/external_resend';
 
 const valid = { name: ' Ada ', email: 'ADA@Example.com', message: ' Hi ' };
 
@@ -199,5 +200,31 @@ describe('buildNavItems', () => {
       href: '/admin/messages',
     });
     expect(buildNavItems(true).contact).toBeUndefined();
+  });
+});
+
+describe('writeEmail', () => {
+  const email = {
+    to: 'admin@example.com',
+    from: 'contact@example.com',
+    replyTo: 'ada@example.com',
+    subject: 'Hi',
+    text: 'Hello',
+  };
+
+  it('should default to a five second timeout', () => {
+    expect(RESEND_TIMEOUT_MS).toBe(5000);
+  });
+
+  it('should abort a slow Resend response', async () => {
+    process.env.RESEND_API_KEY = 'test-key';
+    nock('https://api.resend.com').post('/emails').delay(500).reply(200, {});
+    await expect(writeEmail(email, 50)).rejects.toThrow();
+    nock.cleanAll();
+  });
+
+  it('should return false without an API key', async () => {
+    delete process.env.RESEND_API_KEY;
+    await expect(writeEmail(email)).resolves.toBe(false);
   });
 });

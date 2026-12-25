@@ -393,13 +393,16 @@ describe('validatePostInput slug', () => {
 describe('validatePostInput expected_version', () => {
   it('should keep a valid expected version', () => {
     expect(
-      validatePostInput({
-        id: 7,
-        title: 'T',
-        content: 'C',
-        published: false,
-        expected_version: 3,
-      })
+      validatePostInput(
+        {
+          id: 7,
+          title: 'T',
+          content: 'C',
+          published: false,
+          expected_version: 3,
+        },
+        { requireId: true }
+      )
     ).toEqual({
       id: 7,
       title: 'T',
@@ -411,13 +414,16 @@ describe('validatePostInput expected_version', () => {
 
   it('should reject a non-positive expected version', () => {
     expect(() =>
-      validatePostInput({
-        id: 7,
-        title: 'T',
-        content: 'C',
-        published: false,
-        expected_version: 0,
-      })
+      validatePostInput(
+        {
+          id: 7,
+          title: 'T',
+          content: 'C',
+          published: false,
+          expected_version: 0,
+        },
+        { requireId: true }
+      )
     ).toThrow('Expected version must be a positive integer');
   });
 });

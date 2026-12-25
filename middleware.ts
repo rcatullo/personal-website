@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getAuthToken } from 'external/external_next_auth_token'
-import { getNextAuthSecret } from 'external/external_config'
+import { getAdminEmail, getNextAuthSecret } from 'external/external_config'
 import type { NextRequest } from 'next/server'
 import {
   buildHashContentSecurityPolicy,
@@ -9,16 +9,33 @@ import {
 } from 'external/external_csp'
 
 export async function middleware(request: NextRequest) {
-  const { pathname } = request.nextUrl
-  const isProtectedRoute = pathname.startsWith('/stacks/new-post')
+  const { pathname, search } = request.nextUrl
+  const isProtectedRoute =
+    pathname === '/stacks/new-post' ||
+    pathname.startsWith('/stacks/new-post/') ||
+    pathname === '/admin' ||
+    pathname.startsWith('/admin/')
 
   if (isProtectedRoute) {
     const nonce = Buffer.from(crypto.randomUUID()).toString('base64')
     const csp = buildNonceContentSecurityPolicy(nonce)
-    const token = await getAuthToken(request, getNextAuthSecret())
-    if (!token) {
-      const signInUrl = new URL('/', request.url)
-      signInUrl.searchParams.set('callbackUrl', encodeURI(request.url))
+    const adminEmail = getAdminEmail()?.trim().toLowerCase()
+    const secret = getNextAuthSecret()
+    let tokenEmail: string | null = null
+    if (adminEmail && secret) {
+      try {
+        const token = await getAuthToken(request, secret)
+        tokenEmail =
+          typeof token?.email === 'string'
+            ? token.email.trim().toLowerCase()
+            : null
+      } catch {
+        tokenEmail = null
+      }
+    }
+    if (!adminEmail || tokenEmail !== adminEmail) {
+      const signInUrl = new URL('/login', request.url)
+      signInUrl.searchParams.set('callbackUrl', `${pathname}${search}`)
       const redirect = NextResponse.redirect(signInUrl)
       redirect.headers.set('Content-Security-Policy', csp)
       redirect.headers.set('Cache-Control', 'private, no-store')

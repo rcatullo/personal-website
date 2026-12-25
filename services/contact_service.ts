@@ -6,14 +6,23 @@ import { writeError, writeLog } from 'external/external_logger';
 import { writeEmail } from 'external/external_resend';
 import * as contactMessageModel from 'models/contact_message_model';
 import type { ContactMessage } from 'models/contact_message_model';
-import { checkIsObject } from './post_service';
+import {
+  PRIVATE_CACHE_CONTROL,
+  checkIsObject,
+  validateNoUnknownFields,
+} from './post_service';
 import { UnauthorizedError, ValidationError } from './service_errors';
 
 export const CONTACT_LIMIT = { limit: 5, windowMs: 10 * 60_000 };
 export const MAX_NAME_LENGTH = 100;
 export const MAX_EMAIL_LENGTH = 254;
 export const MAX_MESSAGE_LENGTH = 5000;
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const MAX_HONEYPOT_LENGTH = 200;
+export const MAX_CONTACT_MESSAGES_LISTED = 200;
+const CONTROL_PATTERN = /[\u0000-\u001f\u007f-\u009f]/;
+const MESSAGE_CONTROL_PATTERN = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/;
+const EMAIL_LOCAL_PATTERN = /^[A-Za-z0-9!#$%&'*+\-/=?^_`{|}~.]+$/;
+const EMAIL_DOMAIN_LABEL_PATTERN = /^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$/;
 
 export interface ContactInput {
   name: string;
@@ -22,36 +31,90 @@ export interface ContactInput {
   middle_initial_x: string;
 }
 
+export function validateContactEmail(email: unknown): string {
+  if (typeof email !== 'string') {
+    throw new ValidationError('A valid email is required');
+  }
+  const trimmed = email.trim();
+  if (trimmed.length > MAX_EMAIL_LENGTH) {
+    throw new ValidationError(`Email must be at most ${MAX_EMAIL_LENGTH} characters`);
+  }
+  const parts = trimmed.split('@');
+  if (
+    parts.length !== 2 ||
+    CONTROL_PATTERN.test(trimmed) ||
+    /\s/.test(trimmed)
+  ) {
+    throw new ValidationError('A valid email is required');
+  }
+  const [local, domain] = parts;
+  const labels = domain.split('.');
+  if (
+    !local ||
+    local.length > 64 ||
+    !EMAIL_LOCAL_PATTERN.test(local) ||
+    local.startsWith('.') ||
+    local.endsWith('.') ||
+    local.includes('..') ||
+    labels.length < 2 ||
+    labels.some(
+      (label) =>
+        !label ||
+        label.length > 63 ||
+        !EMAIL_DOMAIN_LABEL_PATTERN.test(label)
+    ) ||
+    !/^[A-Za-z]{2,}$/.test(labels[labels.length - 1])
+  ) {
+    throw new ValidationError('A valid email is required');
+  }
+  return trimmed.toLowerCase();
+}
+
 export function validateContactInput(input: unknown): ContactInput {
   if (!checkIsObject(input)) {
     throw new ValidationError('Request body must be a JSON object');
   }
+  validateNoUnknownFields(input, [
+    'name',
+    'email',
+    'message',
+    'middle_initial_x',
+  ]);
   const { name, email, message, middle_initial_x } = input;
   if (typeof name !== 'string' || !name.trim()) {
     throw new ValidationError('Name is required');
   }
+  if (CONTROL_PATTERN.test(name)) {
+    throw new ValidationError('Name must not contain control characters');
+  }
   if (name.trim().length > MAX_NAME_LENGTH) {
     throw new ValidationError(`Name must be at most ${MAX_NAME_LENGTH} characters`);
   }
-  if (typeof email !== 'string' || !EMAIL_PATTERN.test(email.trim())) {
-    throw new ValidationError('A valid email is required');
-  }
-  if (email.trim().length > MAX_EMAIL_LENGTH) {
-    throw new ValidationError(`Email must be at most ${MAX_EMAIL_LENGTH} characters`);
-  }
+  const validatedEmail = validateContactEmail(email);
   if (typeof message !== 'string' || !message.trim()) {
     throw new ValidationError('Message is required');
+  }
+  if (MESSAGE_CONTROL_PATTERN.test(message)) {
+    throw new ValidationError('Message must not contain control characters');
   }
   if (message.trim().length > MAX_MESSAGE_LENGTH) {
     throw new ValidationError(
       `Message must be at most ${MAX_MESSAGE_LENGTH} characters`
     );
   }
+  if (
+    middle_initial_x !== undefined &&
+    (typeof middle_initial_x !== 'string' ||
+      middle_initial_x.length > MAX_HONEYPOT_LENGTH)
+  ) {
+    throw new ValidationError('Invalid contact submission');
+  }
   return {
     name: name.trim(),
-    email: email.trim().toLowerCase(),
+    email: validatedEmail,
     message: message.trim(),
-    middle_initial_x: typeof middle_initial_x === 'string' ? middle_initial_x : '',
+    middle_initial_x:
+      typeof middle_initial_x === 'string' ? middle_initial_x : '',
   };
 }
 
@@ -83,7 +146,9 @@ export async function listContactMessages(
     throw new UnauthorizedError();
   }
   const messages = await contactMessageModel.getAll();
-  return messages.sort((a, b) => b.created_at.localeCompare(a.created_at));
+  return messages
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .slice(0, MAX_CONTACT_MESSAGES_LISTED);
 }
 
 export function buildContactRateLimitResponse(
@@ -97,7 +162,13 @@ export function buildContactRateLimitResponse(
   if (allowed) return null;
   return NextResponse.json(
     { success: false, error: 'Too many requests' },
-    { status: 429, headers: { 'Retry-After': String(retryAfterSeconds) } }
+    {
+      status: 429,
+      headers: {
+        'Retry-After': String(retryAfterSeconds),
+        'Cache-Control': PRIVATE_CACHE_CONTROL,
+      },
+    }
   );
 }
 

@@ -1,5 +1,3 @@
-
-
 export class ServiceError extends Error {
   readonly status: number;
 
@@ -19,6 +17,12 @@ export class ValidationError extends ServiceError {
 export class UnauthorizedError extends ServiceError {
   constructor(message = 'Unauthorized') {
     super(message, 401);
+  }
+}
+
+export class ForbiddenError extends ServiceError {
+  constructor(message = 'Forbidden') {
+    super(message, 403);
   }
 }
 
