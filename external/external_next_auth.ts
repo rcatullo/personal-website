@@ -1,4 +1,3 @@
-
 import NextAuth, { getServerSession, type NextAuthOptions } from 'next-auth';
 import GoogleProvider from 'next-auth/providers/google';
 import {
@@ -7,6 +6,25 @@ import {
   getGoogleClientSecret,
   getNextAuthSecret,
 } from './external_config';
+
+export interface SignInProfile {
+  email?: unknown;
+  email_verified?: unknown;
+}
+
+export function checkIsVerifiedAdmin(
+  profile: SignInProfile | null | undefined
+): boolean {
+  const adminEmail = getAdminEmail()?.trim().toLowerCase();
+  if (!adminEmail || profile?.email_verified !== true) {
+    return false;
+  }
+  if (typeof profile.email !== 'string') {
+    return false;
+  }
+  const email = profile.email.trim().toLowerCase();
+  return email !== '' && email === adminEmail;
+}
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -20,11 +38,13 @@ export const authOptions: NextAuthOptions = {
   },
   session: {
     strategy: 'jwt',
+    maxAge: 7 * 24 * 60 * 60,
+    updateAge: 24 * 60 * 60,
   },
   secret: getNextAuthSecret(),
   callbacks: {
     async signIn({ profile }) {
-      return profile?.email === getAdminEmail();
+      return checkIsVerifiedAdmin(profile as SignInProfile | undefined);
     },
   },
 };

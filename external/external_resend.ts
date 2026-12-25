@@ -8,7 +8,12 @@ export interface OutgoingEmail {
   text: string;
 }
 
-export async function writeEmail(email: OutgoingEmail): Promise<boolean> {
+export const RESEND_TIMEOUT_MS = 5000;
+
+export async function writeEmail(
+  email: OutgoingEmail,
+  timeoutMs: number = RESEND_TIMEOUT_MS
+): Promise<boolean> {
   const apiKey = getResendApiKey();
   if (!apiKey) {
     return false;
@@ -26,7 +31,9 @@ export async function writeEmail(email: OutgoingEmail): Promise<boolean> {
       subject: email.subject,
       text: email.text,
     }),
+    signal: AbortSignal.timeout(timeoutMs),
   });
+  await response.body?.cancel().catch(() => undefined);
   if (!response.ok) {
     throw new Error(`Resend responded with status ${response.status}`);
   }

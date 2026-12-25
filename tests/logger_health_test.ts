@@ -15,6 +15,8 @@ import {
   checkHealth,
 } from 'services/health_service';
 import { NextRequest } from 'next/server';
+import { encode } from 'next-auth/jwt';
+import { middleware } from '../middleware';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -200,7 +202,7 @@ describe('buildHealthRateLimitResponse', () => {
     expect(buildHealthRateLimitResponse(req)).toBeNull();
   });
 
-  it('should return 429 with Retry-After over the limit', () => {
+  it('should return 429 with Retry-After over the limit', async () => {
     const buildReq = () =>
       new NextRequest('http://localhost:3000/api/health', {
         headers: { 'x-forwarded-for': '203.0.113.9' },
@@ -211,5 +213,62 @@ describe('buildHealthRateLimitResponse', () => {
     }
     expect(response?.status).toBe(429);
     expect(response?.headers.get('retry-after')).toBeTruthy();
+    expect(response?.headers.get('cache-control')).toBe('no-store');
+    const body = await response?.json();
+    expect(body.status).toBe('rate_limited');
+    expect(body.database).toBeUndefined();
+  });
+});
+
+describe('buildHealthResponse request validation', () => {
+  it('should reject query parameters without claiming the database is down', async () => {
+    const req = new NextRequest('http://localhost:3000/api/health?verbose=1', {
+      headers: { 'x-forwarded-for': '203.0.113.11' },
+    });
+    const response = await buildHealthResponse(req);
+    expect(response.status).toBe(400);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    const body = await response.json();
+    expect(body.database).toBeUndefined();
+  });
+});
+
+describe('middleware admin token', () => {
+  it('should redirect non-admin tokens from admin pages', async () => {
+    process.env.ADMIN_EMAIL = 'admin@example.com';
+    process.env.NEXTAUTH_SECRET = 'test-secret';
+    const token = await encode({
+      token: { email: 'ada@example.com' },
+      secret: 'test-secret',
+    });
+    const response = await middleware(
+      new NextRequest('http://localhost:3000/admin/messages', {
+        headers: { cookie: `next-auth.session-token=${token}` },
+      })
+    );
+    expect(response.status).toBe(307);
+    const location = new URL(response.headers.get('location') ?? '');
+    expect(location.pathname).toBe('/login');
+    expect(location.searchParams.get('callbackUrl')).toBe('/admin/messages');
+    delete process.env.ADMIN_EMAIL;
+    delete process.env.NEXTAUTH_SECRET;
+  });
+
+  it('should allow the admin token with normalized email', async () => {
+    process.env.ADMIN_EMAIL = ' Admin@Example.com ';
+    process.env.NEXTAUTH_SECRET = 'test-secret';
+    const token = await encode({
+      token: { email: 'admin@example.COM' },
+      secret: 'test-secret',
+    });
+    const response = await middleware(
+      new NextRequest('http://localhost:3000/admin/messages', {
+        headers: { cookie: `next-auth.session-token=${token}` },
+      })
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe('private, no-store');
+    delete process.env.ADMIN_EMAIL;
+    delete process.env.NEXTAUTH_SECRET;
   });
 });

@@ -327,6 +327,10 @@ describe('removePost', () => {
       content: 'bye',
       published: false,
     });
+    await expect(
+      removePost(req, { id: created.id, admin: true })
+    ).rejects.toThrow('Unknown field');
+    expect(await postModel.get(created.id)).not.toBeNull();
     await removePost(req, { id: created.id });
     expect(await postModel.get(created.id)).toBeNull();
   });
@@ -453,6 +457,23 @@ describe('createContactMessage', () => {
     expect(messages.length).toBeGreaterThanOrEqual(2);
     expect(messages[0].created_at >= messages[1].created_at).toBe(true);
     expect(messages.some((m) => m.message === 'Hello there')).toBe(true);
+  });
+
+  it('should list at most the latest 200 messages', async () => {
+    const { listContactMessages } = await import('services/contact_service');
+    const { add } = await import('models/db');
+    for (let i = 0; i < 205; i += 1) {
+      await add('contact_messages', {
+        name: 'Bulk',
+        email: 'bulk@example.com',
+        message: `bulk-${i}`,
+        created_at: new Date(Date.UTC(2027, 0, 1, 0, i)).toISOString(),
+      });
+    }
+    const messages = await listContactMessages('admin@example.com');
+    expect(messages).toHaveLength(200);
+    expect(messages[0].message).toBe('bulk-204');
+    expect(messages.some((m) => m.message === 'bulk-0')).toBe(false);
   });
 
   it('should reject listing for non-admins', async () => {

@@ -2,7 +2,10 @@ import { MUTATION_LIMIT, checkRateLimit, getClientIp } from 'external/external_r
 import { NextResponse } from 'next/server';
 import { revalidatePaths } from 'external/external_cache';
 import { writeError, writeLog } from 'external/external_logger';
-const MAX_BODY_BYTES = 256 * 1024;
+import { ForbiddenError, ValidationError } from './service_errors';
+
+export const MAX_BODY_BYTES = 256 * 1024;
+export const PRIVATE_CACHE_CONTROL = 'private, no-store';
 
 export function buildErrorResponse(error: unknown, context: string): NextResponse {
   if (error instanceof ServiceError) {
@@ -13,13 +16,13 @@ export function buildErrorResponse(error: unknown, context: string): NextRespons
     });
     return NextResponse.json(
       { success: false, error: error.message },
-      { status: error.status }
+      { status: error.status, headers: { 'Cache-Control': PRIVATE_CACHE_CONTROL } }
     );
   }
   writeError('unhandled_service_error', error, { context });
   return NextResponse.json(
     { success: false, error: 'Internal server error' },
-    { status: 500 }
+    { status: 500, headers: { 'Cache-Control': PRIVATE_CACHE_CONTROL } }
   );
 }
 
@@ -32,26 +35,143 @@ export function buildRateLimitResponse(req: NextRequest): NextResponse | null {
   if (allowed) return null;
   return NextResponse.json(
     { success: false, error: 'Too many requests' },
-    { status: 429, headers: { 'Retry-After': String(retryAfterSeconds) } }
+    {
+      status: 429,
+      headers: {
+        'Retry-After': String(retryAfterSeconds),
+        'Cache-Control': PRIVATE_CACHE_CONTROL,
+      },
+    }
   );
 }
 
-export async function readJsonBody(req: NextRequest): Promise<unknown> {
-  const declared = Number(req.headers.get('content-length'));
-  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
-    throw new ValidationError('Request body too large');
+export function validateSameOrigin(req: NextRequest): void {
+  const origin = req.headers.get('origin');
+  if (!origin) {
+    throw new ForbiddenError();
   }
-  const text = await req.text();
-  if (text.length > MAX_BODY_BYTES) {
-    throw new ValidationError('Request body too large');
-  }
+  let originUrl: URL;
   try {
-    return JSON.parse(text);
+    originUrl = new URL(origin);
   } catch {
-    throw new ValidationError('Request body must be valid JSON');
+    throw new ForbiddenError();
+  }
+  if (originUrl.origin !== new URL(req.url).origin) {
+    throw new ForbiddenError();
   }
 }
 
+export function validateJsonContentType(req: NextRequest): void {
+  const contentType = req.headers.get('content-type');
+  const mediaType = contentType?.split(';')[0]?.trim().toLowerCase();
+  if (mediaType !== 'application/json') {
+    throw new ValidationError('Content-Type must be application/json');
+  }
+}
+
+export function validateMutationRequest(req: NextRequest): void {
+  validateSameOrigin(req);
+  validateJsonContentType(req);
+}
+
+export async function readJsonBody(
+  req: NextRequest
+): Promise<Record<string, unknown>> {
+  validateJsonContentType(req);
+  const declared = req.headers.get('content-length');
+  if (declared !== null) {
+    if (!/^[0-9]+$/.test(declared.trim())) {
+      throw new ValidationError('Request body must be valid JSON');
+    }
+    if (Number(declared) > MAX_BODY_BYTES) {
+      throw new ValidationError('Request body too large');
+    }
+  }
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  if (req.body) {
+    const reader = req.body.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > MAX_BODY_BYTES) {
+        await reader.cancel().catch(() => undefined);
+        throw new ValidationError('Request body too large');
+      }
+      chunks.push(value);
+    }
+  }
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    throw new ValidationError('Request body must be valid JSON');
+  }
+  if (!checkIsObject(parsed)) {
+    throw new ValidationError('Request body must be a JSON object');
+  }
+  return parsed;
+}
+
+export function validateNoUnknownFields(
+  input: Record<string, unknown>,
+  allowedFields: string[]
+): void {
+  for (const field of Object.keys(input)) {
+    if (!allowedFields.includes(field)) {
+      throw new ValidationError('Unknown field in request body');
+    }
+  }
+}
+
+export interface PostsQuery {
+  id?: number;
+  published?: boolean;
+}
+
+export function validatePostsQuery(searchParams: URLSearchParams): PostsQuery {
+  for (const field of Array.from(searchParams.keys())) {
+    if (field !== 'id' && field !== 'published') {
+      throw new ValidationError('Unknown query parameter');
+    }
+  }
+  const ids = searchParams.getAll('id');
+  const publishedValues = searchParams.getAll('published');
+  if (ids.length > 1 || publishedValues.length > 1) {
+    throw new ValidationError('Query parameters must not be repeated');
+  }
+  if (ids.length === 1 && publishedValues.length === 1) {
+    throw new ValidationError('id and published must not be combined');
+  }
+  if (ids.length === 1) {
+    return { id: validateDecimalId(ids[0]) };
+  }
+  if (publishedValues.length === 1) {
+    if (publishedValues[0] !== 'true' && publishedValues[0] !== 'false') {
+      throw new ValidationError('published must be true or false');
+    }
+    return { published: publishedValues[0] === 'true' };
+  }
+  return {};
+}
+
+export function validateDecimalId(value: string | null): number {
+  if (!value || !/^[1-9][0-9]*$/.test(value)) {
+    throw new ValidationError('Post ID must be a positive integer');
+  }
+  const id = Number(value);
+  if (!Number.isSafeInteger(id)) {
+    throw new ValidationError('Post ID must be a positive integer');
+  }
+  return id;
+}
 
 import type { NextRequest } from 'next/server';
 import * as postModel from 'models/post_model';
@@ -60,7 +180,7 @@ import type { Post } from 'models/post_model';
 import { getAuthToken } from 'external/external_next_auth_token';
 import { getAdminEmail, getNextAuthSecret } from 'external/external_config';
 import { slugify } from 'app/utils/slugify';
-import { ConflictError, NotFoundError, ServiceError, UnauthorizedError, ValidationError } from './service_errors';
+import { ConflictError, NotFoundError, ServiceError, UnauthorizedError } from './service_errors';
 
 export interface PostSummary {
   id: number;
@@ -148,6 +268,12 @@ export function validatePostInput(
   if (!checkIsObject(input)) {
     throw new ValidationError('Request body must be a JSON object');
   }
+  validateNoUnknownFields(
+    input,
+    requireId
+      ? ['id', 'title', 'content', 'published', 'slug', 'expected_version']
+      : ['title', 'content', 'published', 'slug']
+  );
 
   const { id, title, content, published, slug, expected_version } = input;
 
@@ -423,7 +549,11 @@ export async function removePost(
   input: unknown
 ): Promise<void> {
   await requireAdmin(req);
-  const id = validateId(checkIsObject(input) ? input.id : undefined);
+  if (!checkIsObject(input)) {
+    throw new ValidationError('Request body must be a JSON object');
+  }
+  validateNoUnknownFields(input, ['id']);
+  const id = validateId(input.id);
   const existing = await postModel.get(id);
   await postModel.remove(id);
   revalidatePaths([
@@ -467,7 +597,7 @@ export async function readPost(
   req: NextRequest,
   idParam: string | null
 ): Promise<PostDetail> {
-  const id = validateId(Number(idParam));
+  const id = validateDecimalId(idParam);
 
   const post = await postModel.get(id);
   if (!post || (!post.published && !(await checkIsAdmin(req)))) {

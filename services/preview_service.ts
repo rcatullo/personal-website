@@ -8,6 +8,11 @@ export function validatePreviewContent(input: unknown): string {
   if (typeof input !== 'object' || input === null || Array.isArray(input)) {
     throw new ValidationError('Request body must be a JSON object');
   }
+  for (const field of Object.keys(input)) {
+    if (field !== 'content') {
+      throw new ValidationError('Unknown field in request body');
+    }
+  }
   const { content } = input as Record<string, unknown>;
   if (typeof content !== 'string') {
     throw new ValidationError('Content is required');
