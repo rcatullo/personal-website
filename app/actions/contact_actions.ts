@@ -1,3 +1,5 @@
+import { createContactMessageRequest } from 'services/contact_client_service';
+
 export const SET_FIELD = 'SET_FIELD';
 export const SET_STATUS = 'SET_STATUS';
 
@@ -33,7 +35,31 @@ export const setStatus = (
   payload: { status, error },
 });
 
+export async function saveContactMessage(
+  state: ContactState,
+  dispatch: (action: ContactAction) => void
+): Promise<void> {
+  dispatch(setStatus('sending'));
+  try {
+    await createContactMessageRequest({
+      name: state.name,
+      email: state.email,
+      message: state.message,
+      middle_initial_x: state.middle_initial_x,
+    });
+    dispatch(setStatus('sent'));
+  } catch (error) {
+    dispatch(
+      setStatus(
+        'error',
+        error instanceof Error ? error.message : 'Failed to send message'
+      )
+    );
+  }
+}
+
 export default {
   setField,
   setStatus,
+  saveContactMessage,
 };

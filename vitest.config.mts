@@ -24,7 +24,12 @@ export default defineConfig({
           name: 'jsdom',
           environment: 'jsdom',
           include: ['tests/**/*_test.ts'],
-          exclude: ['tests/post_model_test.ts', 'tests/logger_health_test.ts'],
+          exclude: [
+            'tests/post_model_test.ts',
+            'tests/logger_health_test.ts',
+            'tests/external_coverage_test.ts',
+            'tests/middleware_test.ts',
+          ],
         },
       },
       {
@@ -32,7 +37,12 @@ export default defineConfig({
         test: {
           name: 'node',
           environment: 'node',
-          include: ['tests/post_model_test.ts', 'tests/logger_health_test.ts'],
+          include: [
+            'tests/post_model_test.ts',
+            'tests/logger_health_test.ts',
+            'tests/external_coverage_test.ts',
+            'tests/middleware_test.ts',
+          ],
         },
       },
     ],
@@ -46,8 +56,9 @@ export default defineConfig({
         'app/reducers/**/*.ts',
         'app/utils/**/*.ts',
         'lint/**/*.mjs',
-        'external/external_logger.ts',
-        'external/external_resend.ts',
+        'external/*.ts',
+        'middleware.ts',
+        'scripts/check_patch_coverage.mjs',
       ],
       thresholds: {
         lines: 90,

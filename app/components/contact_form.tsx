@@ -1,43 +1,14 @@
 "use client";
 
 import { useReducer } from 'react';
-import { setField, setStatus } from 'app/actions/contact_actions';
-import type { ContactField } from 'app/actions/contact_actions';
+import { saveContactMessage, setField } from 'app/actions/contact_actions';
 import { initialState, reduceContactState } from 'app/reducers/contact_reducer';
-import { createContactMessageRequest } from 'services/contact_client_service';
 
 const inputClassName =
   'w-full rounded-md border border-line dark:border-line-on-dark bg-transparent px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-selection';
 
 export function ContactForm() {
   const [state, dispatch] = useReducer(reduceContactState, initialState);
-
-  async function saveMessage(event: React.FormEvent) {
-    event.preventDefault();
-    dispatch(setStatus('sending'));
-    try {
-      await createContactMessageRequest({
-        name: state.name,
-        email: state.email,
-        message: state.message,
-        middle_initial_x: state.middle_initial_x,
-      });
-      dispatch(setStatus('sent'));
-    } catch (error) {
-      dispatch(
-        setStatus(
-          'error',
-          error instanceof Error ? error.message : 'Failed to send message'
-        )
-      );
-    }
-  }
-
-  function updateField(field: ContactField) {
-    return (
-      event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
-    ) => dispatch(setField(field, event.target.value));
-  }
 
   if (state.status === 'sent') {
     return (
@@ -54,14 +25,14 @@ export function ContactForm() {
   }
 
   return (
-    <form onSubmit={saveMessage} className="flex flex-col gap-4">
+    <form onSubmit={(event) => { event.preventDefault(); void saveContactMessage(state, dispatch); }} className="flex flex-col gap-4">
       <label className="flex flex-col gap-1">
         Name
         <input
           required
           maxLength={100}
           value={state.name}
-          onChange={updateField('name')}
+          onChange={(event) => dispatch(setField('name', event.target.value))}
           className={inputClassName}
           autoComplete="name"
         />
@@ -73,7 +44,7 @@ export function ContactForm() {
           type="email"
           maxLength={254}
           value={state.email}
-          onChange={updateField('email')}
+          onChange={(event) => dispatch(setField('email', event.target.value))}
           className={inputClassName}
           autoComplete="email"
         />
@@ -85,7 +56,7 @@ export function ContactForm() {
           maxLength={5000}
           rows={8}
           value={state.message}
-          onChange={updateField('message')}
+          onChange={(event) => dispatch(setField('message', event.target.value))}
           className={inputClassName}
         />
       </label>
@@ -96,7 +67,7 @@ export function ContactForm() {
         autoComplete="off"
         aria-hidden="true"
         value={state.middle_initial_x}
-        onChange={updateField('middle_initial_x')}
+        onChange={(event) => dispatch(setField('middle_initial_x', event.target.value))}
         className="absolute -left-[9999px] top-auto h-px w-px overflow-hidden"
       />
       {state.error ? (

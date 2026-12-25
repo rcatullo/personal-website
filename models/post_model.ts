@@ -15,9 +15,11 @@ export type Post = {
 
 const TABLE = 'posts';
 
+export function convertToIso(value: unknown): string {
+  return value instanceof Date ? value.toISOString() : String(value);
+}
+
 export function convertRowToPost(row: db.Row): Post {
-  const convertToIso = (v: unknown): string =>
-    v instanceof Date ? v.toISOString() : String(v);
   return {
     id: Number(row.id),
     title: String(row.title),

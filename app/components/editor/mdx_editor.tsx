@@ -36,7 +36,7 @@ export function MdxEditor({
   onSaveSuccess,
   onDraftMissing,
 }: MdxEditorProps) {
-  const debouncedAutosave = useDebounce((content: string) => {
+  const autosaveDraft = useDebounce((content: string) => {
     editorService.autosave(
       {
         title: state.title,
@@ -57,22 +57,22 @@ export function MdxEditor({
     );
   }, editorService.AUTOSAVE_DELAY_MS);
 
-  const handleEditorChange = useCallback(
+  const updateEditorContent = useCallback(
     (e: React.ChangeEvent<HTMLTextAreaElement>) => {
       onContentChange(e.target.value);
-      debouncedAutosave(e.target.value);
+      autosaveDraft(e.target.value);
     },
-    [onContentChange, debouncedAutosave]
+    [onContentChange, autosaveDraft]
   );
 
-  const handleTabChange = useCallback(
+  const updateActiveTab = useCallback(
     (tab: EditorTab) => {
       dispatch(setActiveTab(tab));
     },
     [dispatch]
   );
 
-  const handleKeepMine = useCallback(async () => {
+  const saveKeptVersion = useCallback(async () => {
     const result = await editorService.saveLocalVersion({
       title: state.title,
       content: state.content,
@@ -88,7 +88,7 @@ export function MdxEditor({
     }
   }, [dispatch, state.title, state.content, state.id, state.version, state.slug, state.slugManual]);
 
-  const handleDiscardAndReload = useCallback(() => {
+  const removeBackupAndReload = useCallback(() => {
     editorService.removeLocalBackup(state.id);
     window.location.reload();
   }, [state.id]);
@@ -105,12 +105,12 @@ export function MdxEditor({
             browser and has not overwritten the latest saved version.
           </p>
           <div className="mt-2 flex gap-3">
-            <button type="button" onClick={handleKeepMine} className="underline">
+            <button type="button" onClick={saveKeptVersion} className="underline">
               Keep my version
             </button>
             <button
               type="button"
-              onClick={handleDiscardAndReload}
+              onClick={removeBackupAndReload}
               className="underline"
             >
               Discard mine and reload latest
@@ -122,13 +122,13 @@ export function MdxEditor({
         <EditorContent
           activeTab={state.activeTab}
           value={state.content}
-          onChange={handleEditorChange}
+          onChange={updateEditorContent}
           previewContent={state.content}
         />
       </div>
 
       <div className="flex items-center justify-between mb-4">
-        <EditorTabs activeTab={state.activeTab} onTabChange={handleTabChange} />
+        <EditorTabs activeTab={state.activeTab} onTabChange={updateActiveTab} />
         <StatusIndicator status={state.saveStatus} />
       </div>
     </div>

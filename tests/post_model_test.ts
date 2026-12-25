@@ -684,3 +684,12 @@ describe('postRedirectModel', () => {
     expect(await getRedirectedPostSlug('soon-unpublished')).toBeNull();
   });
 });
+
+describe('postModel.convertToIso', () => {
+  it('should convert dates and pass through strings', () => {
+    expect(
+      postModel.convertToIso(new Date('2026-01-02T03:04:05.000Z'))
+    ).toBe('2026-01-02T03:04:05.000Z');
+    expect(postModel.convertToIso('2026-01-02')).toBe('2026-01-02');
+  });
+});
