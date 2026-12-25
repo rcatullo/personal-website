@@ -1,16 +1,23 @@
+import { mkdtemp, stat, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   getBackup,
   getTableRows,
   parseExportArguments,
   validateBackupTable,
+  writeBackupFile,
 } from '../scripts/export_backup.mjs';
 import {
   buildRestorePlan,
   buildUpsertQuery,
+  getDatabaseHost,
   parseRestoreArguments,
   updateFromBackup,
+  validateApplyConfirmation,
   validateBackup,
+  validateColumnValue,
 } from '../scripts/restore_backup.mjs';
 
 const backup = {
@@ -69,6 +76,32 @@ describe('parseExportArguments', () => {
     });
     expect(() => parseExportArguments(['--out'])).toThrow('--out requires');
   });
+
+  it('should accept --out=<file> and reject unknown arguments', () => {
+    expect(parseExportArguments(['--out=backup.json'])).toEqual({
+      out: 'backup.json',
+    });
+    expect(() => parseExportArguments(['--out='])).toThrow('--out requires');
+    expect(() => parseExportArguments(['--bogus'])).toThrow(
+      'Unknown argument: --bogus'
+    );
+    expect(() => parseExportArguments(['backup.json'])).toThrow(
+      'Unknown argument: backup.json'
+    );
+    expect(() =>
+      parseExportArguments(['--out', 'a.json', '--out=b.json'])
+    ).toThrow('Duplicate argument: --out');
+  });
+});
+
+describe('writeBackupFile', () => {
+  it('should write backups readable only by the owner', async () => {
+    const directory = await mkdtemp(path.join(tmpdir(), 'backup-'));
+    const file = path.join(directory, 'backup.json');
+    await writeFile(file, 'old', { mode: 0o644 });
+    await writeBackupFile(file, 'new');
+    expect((await stat(file)).mode & 0o777).toBe(0o600);
+  });
 });
 
 describe('validateBackup', () => {
@@ -87,6 +120,72 @@ describe('validateBackup', () => {
       validateBackup({ tables: { posts: [{ title: 'x' }] } })
     ).toThrow('must contain id');
     expect(() => validateBackup(null)).toThrow('JSON object');
+  });
+
+  it('should reject rows with missing required columns and bad types', () => {
+    expect(() =>
+      validateBackup({ tables: { posts: [{ id: 1, title: 'x' }] } })
+    ).toThrow('must contain slug');
+    expect(() =>
+      validateBackup({
+        tables: { posts: [{ id: 'x', title: 'x', slug: 'x' }] },
+      })
+    ).toThrow('must be a valid integer');
+    expect(() =>
+      validateBackup({
+        tables: {
+          posts: [{ id: 1, title: 'x', slug: 'x', published: 'yes' }],
+        },
+      })
+    ).toThrow('must be a valid boolean');
+    expect(() =>
+      validateBackup({
+        tables: {
+          contact_messages: [
+            {
+              id: 1,
+              name: 'A',
+              email: 'a@example.com',
+              message: 'hi',
+              created_at: 'not-a-date',
+            },
+          ],
+        },
+      })
+    ).toThrow('must be a valid timestamp');
+  });
+
+  it('should reject duplicate ids and slugs before any writes', () => {
+    expect(() =>
+      validateBackup({
+        tables: {
+          posts: [
+            { id: 1, title: 'A', slug: 'a' },
+            { id: 1, title: 'B', slug: 'b' },
+          ],
+        },
+      })
+    ).toThrow('Duplicate id 1');
+    expect(() =>
+      validateBackup({
+        tables: {
+          posts: [
+            { id: 1, title: 'A', slug: 'same' },
+            { id: 2, title: 'B', slug: 'same' },
+          ],
+        },
+      })
+    ).toThrow('Duplicate slug same');
+  });
+});
+
+describe('validateColumnValue', () => {
+  it('should accept numeric string ids from the database driver', () => {
+    expect(() => validateColumnValue('posts', 'id', '42')).not.toThrow();
+    expect(() => validateColumnValue('posts', 'markdown', '')).not.toThrow();
+    expect(() => validateColumnValue('posts', 'title', '')).toThrow(
+      'valid string'
+    );
   });
 });
 
@@ -144,11 +243,62 @@ describe('parseRestoreArguments', () => {
     expect(parseRestoreArguments(['backup.json'])).toEqual({
       file: 'backup.json',
       apply: false,
+      confirm: null,
     });
-    expect(parseRestoreArguments(['backup.json', '--apply'])).toEqual({
-      file: 'backup.json',
-      apply: true,
-    });
+    expect(
+      parseRestoreArguments([
+        'backup.json',
+        '--apply',
+        '--confirm=db.example.com',
+      ])
+    ).toEqual({ file: 'backup.json', apply: true, confirm: 'db.example.com' });
     expect(() => parseRestoreArguments([])).toThrow('Usage:');
+  });
+
+  it('should reject unknown, duplicate, and misplaced arguments', () => {
+    expect(() => parseRestoreArguments(['backup.json', '--bogus'])).toThrow(
+      'Unknown argument: --bogus'
+    );
+    expect(() =>
+      parseRestoreArguments(['backup.json', 'other.json'])
+    ).toThrow('Unexpected argument: other.json');
+    expect(() =>
+      parseRestoreArguments(['backup.json', '--confirm=db.example.com'])
+    ).toThrow('--confirm is only valid with --apply');
+    expect(() =>
+      parseRestoreArguments(['backup.json', '--apply', '--confirm='])
+    ).toThrow('--confirm requires a host');
+    expect(() =>
+      parseRestoreArguments(['backup.json', '--apply', '--apply'])
+    ).toThrow('Duplicate argument: --apply');
+  });
+});
+
+describe('getDatabaseHost', () => {
+  it('should extract the host without credentials', () => {
+    expect(
+      getDatabaseHost('postgresql://user:secret@db.example.com:5432/neondb')
+    ).toBe('db.example.com');
+    expect(() => getDatabaseHost('not a url')).toThrow('not a valid URL');
+  });
+});
+
+describe('validateApplyConfirmation', () => {
+  it('should require --confirm to match the database host when applying', () => {
+    expect(() =>
+      validateApplyConfirmation(false, null, 'db.example.com')
+    ).not.toThrow();
+    expect(() =>
+      validateApplyConfirmation(true, 'db.example.com', 'db.example.com')
+    ).not.toThrow();
+    expect(() => validateApplyConfirmation(true, null, 'db.example.com')).toThrow(
+      '--confirm=db.example.com'
+    );
+    expect(() =>
+      validateApplyConfirmation(true, 'other.example.com', 'db.example.com')
+    ).toThrow('Refusing to apply');
+    expect(() => validateApplyConfirmation(true, 'x', null)).toThrow(
+      'is not set'
+    );
   });
 });

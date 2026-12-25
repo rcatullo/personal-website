@@ -1,5 +1,10 @@
 {
   "private": true,
+  "packageManager": "pnpm@9.15.9",
+  "engines": {
+    "node": ">=22",
+    "pnpm": ">=9.15.9 <10"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -47,7 +52,8 @@
   },
   "pnpm": {
     "overrides": {
-      "katex": "^0.19.1"
+      "katex": "^0.19.1",
+      "next>postcss": ">=8.5.23 <9.0.0"
     }
   }
 }
