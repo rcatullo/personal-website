@@ -1,4 +1,4 @@
-import { writeFile } from 'node:fs/promises';
+import { chmod, writeFile } from 'node:fs/promises';
 import { neon } from '@neondatabase/serverless';
 
 export const BACKUP_TABLES = {
@@ -43,21 +43,44 @@ export async function getBackup(sql, exportedAt = new Date()) {
 }
 
 export function parseExportArguments(argv) {
-  const outIndex = argv.indexOf('--out');
-  if (outIndex === -1) return { out: null };
-  const out = argv[outIndex + 1];
-  if (!out) throw new Error('--out requires a file path');
+  let out = null;
+  for (let index = 0; index < argv.length; index += 1) {
+    const argument = argv[index];
+    if (argument === '--out') {
+      if (out !== null) throw new Error('Duplicate argument: --out');
+      const value = argv[index + 1];
+      if (!value || value.startsWith('--')) {
+        throw new Error('--out requires a file path');
+      }
+      out = value;
+      index += 1;
+    } else if (argument.startsWith('--out=')) {
+      if (out !== null) throw new Error('Duplicate argument: --out');
+      const value = argument.slice('--out='.length);
+      if (!value) throw new Error('--out requires a file path');
+      out = value;
+    } else {
+      throw new Error(
+        `Unknown argument: ${argument}. Usage: export_backup.mjs [--out <file>]`
+      );
+    }
+  }
   return { out };
 }
 
+export async function writeBackupFile(out, text) {
+  await writeFile(out, text, { mode: 0o600 });
+  await chmod(out, 0o600);
+}
+
 export async function writeBackup(argv = process.argv.slice(2)) {
+  const { out } = parseExportArguments(argv);
   const url = process.env.NEON_DATABASE_URL || process.env.DATABASE_URL;
   if (!url) throw new Error('NEON_DATABASE_URL (or DATABASE_URL) is not set');
   const backup = await getBackup(neon(url));
   const text = `${JSON.stringify(backup, null, 2)}\n`;
-  const { out } = parseExportArguments(argv);
   if (out) {
-    await writeFile(out, text);
+    await writeBackupFile(out, text);
     const counts = Object.entries(backup.tables)
       .map(([table, rows]) => `${table}=${rows.length}`)
       .join(' ');
