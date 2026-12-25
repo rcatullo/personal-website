@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildPostJsonLd,
   buildPostMetadata,
   extractPostDescription,
 } from 'services/post_metadata_service';
@@ -69,5 +70,26 @@ describe('buildPostMetadata', () => {
       card: 'summary',
       title: 'Hello World',
     });
+  });
+});
+
+describe('buildPostJsonLd', () => {
+  it('should escape script-breaking characters in the title', () => {
+    const hostile = {
+      ...post,
+      title: '</script><script>alert(1)</script> & \u2028line\u2029sep',
+    };
+    const jsonLd = buildPostJsonLd(hostile, 'https://rcatullo.com');
+    expect(jsonLd).not.toContain('</script>');
+    expect(jsonLd).not.toContain('<');
+    expect(jsonLd).not.toContain('>');
+    expect(jsonLd).not.toContain('&');
+    expect(jsonLd).not.toContain('\u2028');
+    expect(jsonLd).not.toContain('\u2029');
+    expect(jsonLd).toContain('\\u003c/script\\u003e');
+    expect(JSON.parse(jsonLd).headline).toBe(hostile.title);
+    expect(JSON.parse(jsonLd).url).toBe(
+      'https://rcatullo.com/stacks/hello-world'
+    );
   });
 });

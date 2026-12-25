@@ -36,6 +36,26 @@ export function extractPostDescription(content: string): string {
   return `${truncated.slice(0, lastSpace > 0 ? lastSpace : MAX_DESCRIPTION_LENGTH).trim()}…`;
 }
 
+export function buildPostJsonLd(post: PostDetail, baseUrl: string): string {
+  return JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: post.title,
+    datePublished: post.published_at,
+    dateModified: post.updated_at,
+    url: `${baseUrl}/stacks/${post.slug}`,
+    author: {
+      '@type': 'Person',
+      name: 'Ryan Catullo',
+    },
+  })
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
+
 export function buildPostMetadata(post: PostDetail, baseUrl: string): Metadata {
   const description = extractPostDescription(post.content);
   const url = `${baseUrl}/stacks/${post.slug}`;

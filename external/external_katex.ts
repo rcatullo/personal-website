@@ -5,9 +5,10 @@ import { standardOperatorsSty } from './external_katex_macros';
 
 export type { KatexOptions };
 
-export const katexCSS = `
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossOrigin="anonymous"/>
-`
+export const katexCssHref =
+  'https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css';
+export const katexCssIntegrity =
+  'sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG';
 
 export function findBalancedClosing(input: string, start: number) {
   let stack = 0;
@@ -68,16 +69,28 @@ export async function generateMacros(): Promise<Record<string, string>> {
   if (!cachedMacros) {
     cachedMacros = parseStytoMacros(standardOperatorsSty);
   }
-  return cachedMacros;
+  return { ...cachedMacros };
+}
+
+export function checkKatexTrust(context: {
+  command: string;
+  class?: string;
+}): boolean {
+  return (
+    context.command === '\\htmlClass' && context.class === 'text-transparent'
+  );
 }
 
 export async function getKatexOptions(): Promise<KatexOptions> {
   return {
     macros: await generateMacros(),
-    trust: (context) => context.command === '\\htmlClass',
+    trust: (context) =>
+      checkKatexTrust(context as { command: string; class?: string }),
     strict: false,
     throwOnError: false,
     globalGroup: true,
+    maxExpand: 1000,
+    maxSize: 10,
   };
 }
 

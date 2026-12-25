@@ -3,8 +3,9 @@ import { getAuthToken } from 'external/external_next_auth_token'
 import { getAdminEmail, getNextAuthSecret } from 'external/external_config'
 import type { NextRequest } from 'next/server'
 import {
-  buildHashContentSecurityPolicy,
+  buildInternalFetchHeaders,
   buildNonceContentSecurityPolicy,
+  buildPublicResponseHeaders,
   checkIsPublicCacheablePath,
 } from 'external/external_csp'
 
@@ -57,33 +58,51 @@ export async function middleware(request: NextRequest) {
     request.method === 'GET' &&
     !request.headers.has('x-csp-hash-fetch')
   ) {
-    const internalHeaders = new Headers(request.headers)
-    internalHeaders.set('x-csp-hash-fetch', '1')
-    internalHeaders.delete('cookie')
-    const originResponse = await fetch(request.url, {
-      headers: internalHeaders,
-      redirect: 'manual',
-    })
-    const contentType = originResponse.headers.get('content-type') ?? ''
-    if (contentType.includes('text/html')) {
-      const html = await originResponse.text()
-      const responseHeaders = new Headers(originResponse.headers)
-      responseHeaders.delete('content-length')
-      responseHeaders.delete('content-encoding')
-      responseHeaders.set(
-        'Content-Security-Policy',
-        buildHashContentSecurityPolicy(html)
-      )
-      responseHeaders.set(
-        'Cache-Control',
-        'public, s-maxage=60, stale-while-revalidate=3600'
-      )
-      return new NextResponse(html, {
-        status: originResponse.status,
-        headers: responseHeaders,
+    try {
+      const originResponse = await fetch(request.url, {
+        headers: buildInternalFetchHeaders(request.headers),
+        redirect: 'manual',
+        signal: AbortSignal.timeout(5000),
       })
+      const contentType = originResponse.headers.get('content-type') ?? ''
+      if (contentType.toLowerCase().includes('text/html')) {
+        const html = await originResponse.text()
+        return new NextResponse(html, {
+          status: originResponse.status,
+          headers: buildPublicResponseHeaders(
+            originResponse.headers,
+            originResponse.status,
+            html
+          ),
+        })
+      }
+      const emptyBodyStatuses = [204, 205, 304]
+      return new NextResponse(
+        emptyBodyStatuses.includes(originResponse.status)
+          ? null
+          : originResponse.body,
+        {
+          status: originResponse.status,
+          headers: buildPublicResponseHeaders(
+            originResponse.headers,
+            originResponse.status,
+            null
+          ),
+        }
+      )
+    } catch {
+      const nonce = Buffer.from(crypto.randomUUID()).toString('base64')
+      const csp = buildNonceContentSecurityPolicy(nonce)
+      const requestHeaders = new Headers(request.headers)
+      requestHeaders.set('x-nonce', nonce)
+      requestHeaders.set('Content-Security-Policy', csp)
+      const response = NextResponse.next({
+        request: { headers: requestHeaders },
+      })
+      response.headers.set('Content-Security-Policy', csp)
+      response.headers.set('Cache-Control', 'private, no-store')
+      return response
     }
-    return originResponse
   }
 
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64')
